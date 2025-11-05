@@ -1,16 +1,17 @@
 package com.valsara.sunnyseeds.entities;
 
-public class Well {
+public class Well extends ABuilding {
 
     private int currentWater;
     private final int maxWater;
-    private final double refillRate; // unités d’eau par seconde (par ex.)
+    private final double refillRate; // unités d’eau par seconde
     private double refillAccumulator; // pour gérer les fractions
 
-    public Well(int maxWater, double refillRate) {
+    public Well(int tileX, int tileY, int tileWidth, int tileHeight, int maxWater, double refillRate, int maxLevel) {
+        super("Well", tileX, tileY, tileWidth, tileHeight, maxLevel);
         this.maxWater = maxWater;
         this.refillRate = refillRate;
-        this.currentWater = maxWater; // on commence plein, tu peux mettre 0 si tu préfères
+        this.currentWater = maxWater;
         this.refillAccumulator = 0.0;
     }
 

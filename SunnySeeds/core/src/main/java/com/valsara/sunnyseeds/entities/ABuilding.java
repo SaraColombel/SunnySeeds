@@ -29,7 +29,7 @@ public abstract class ABuilding implements IInspectable {
         this.maxLevel = maxLevel;
     }
 
-    public boolean occupies(int tileX, int tileY) {
+    public boolean containsTile(int tileX, int tileY) {
         return tileX >= x && tileX < x + width && tileY >= y && tileY < y + height;
     }
 
