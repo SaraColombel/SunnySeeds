@@ -1,28 +1,40 @@
 package com.valsara.sunnyseeds.entities;
 
-public class Field {
+public class Field extends ABuilding {
+
+    public enum FieldState {
+        DRY,
+        WET,
+        FALLOW
+    }
 
     private Plant currentPlant;
     private float waterTimer;
     private double growthProgress;
-    private boolean needsWater;
+    private int waterLevel;
     private boolean isPlanted;
+    private FieldState state;
 
-    // Durée avant que le champ “réclame” de l’eau (en secondes par ex.)
+    private static final int MAX_WATER = 100;
     private static final float DRY_TIME = 5.0f;
 
-    public Field() {
+    public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel) {
+        super("Field", tileX, tileY, tileWidth, tileHeight, maxLevel);
         this.currentPlant = null;
         this.waterTimer = 0f;
         this.growthProgress = 0.0;
-        this.needsWater = false;
+        this.waterLevel = 0;
         this.isPlanted = false;
+        this.state = FieldState.DRY;
     }
 
     // --------- Gestion plantation ---------
 
     public boolean canPlant(Plant plant) {
-        return !isPlanted && plant != null;
+        return plant != null
+                && !isPlanted
+                && state == FieldState.WET
+                && waterLevel > 0;
     }
 
     public void plant(Plant plant) {
@@ -31,39 +43,44 @@ public class Field {
         }
         this.currentPlant = plant;
         this.isPlanted = true;
-        this.needsWater = true; // on considère qu'il faut arroser au début
         this.waterTimer = 0f;
         this.growthProgress = 0.0;
     }
 
     // --------- Arrosage ---------
 
-    public void water(int waterAmount) {
-        if (!isPlanted || currentPlant == null || waterAmount <= 0) {
-            return;
+    public int water() {
+        if (state == FieldState.FALLOW) {
+            return 0;
         }
 
-        currentPlant.water(waterAmount);
-        currentPlant.resetWaterCycle(); // on valide un cycle d'eau
-        needsWater = false;
+        int waterNeeded = MAX_WATER - waterLevel;
+        if (waterNeeded <= 0) {
+            return 0;
+        }
+
+        waterLevel = MAX_WATER;
+        state = FieldState.WET;
         waterTimer = 0f;
+
+        return waterNeeded;
     }
 
     // --------- Croissance ---------
 
     public void updateGrowth(double deltaTime) {
+        if (state == FieldState.WET) {
+            waterTimer += (float) deltaTime;
+            if (waterTimer >= DRY_TIME) {
+                waterTimer = 0f;
+                waterLevel = 0;
+                state = FieldState.DRY;
+            }
+        }
         if (!isPlanted || currentPlant == null) {
             return;
         }
-
-        // Mise à jour du timer d'eau
-        waterTimer += (float) deltaTime;
-        if (waterTimer >= DRY_TIME) {
-            needsWater = true;
-        }
-
-        // La plante ne pousse que si elle n'a pas “soif”
-        if (!needsWater) {
+        if (state == FieldState.WET && waterLevel > 0) {
             currentPlant.update(deltaTime);
             growthProgress = currentPlant.getGrowthProgressRatio();
         }
@@ -86,9 +103,7 @@ public class Field {
         // On vide le champ
         currentPlant = null;
         isPlanted = false;
-        needsWater = false;
         growthProgress = 0.0;
-        waterTimer = 0f;
 
         return harvestStack;
     }
@@ -99,8 +114,8 @@ public class Field {
         return isPlanted;
     }
 
-    public boolean needsWater() {
-        return needsWater;
+    public boolean isThirsty() {
+        return waterLevel <= 0 || state == FieldState.DRY;
     }
 
     public double getGrowthProgress() {
@@ -109,5 +124,13 @@ public class Field {
 
     public Plant getCurrentPlant() {
         return currentPlant;
+    }
+
+    public FieldState getState() {
+        return state;
+    }
+
+    public int getWaterLevel() {
+        return waterLevel;
     }
 }
