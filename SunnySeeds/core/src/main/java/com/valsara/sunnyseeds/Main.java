@@ -1,10 +1,11 @@
 package com.valsara.sunnyseeds;
 
-import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Game;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.valsara.sunnyseeds.logic.GameScreen;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
 
@@ -12,7 +13,7 @@ import com.badlogic.gdx.graphics.GL20;
  * {@link com.badlogic.gdx.ApplicationListener} implementation shared by all
  * platforms.
  */
-public class Main extends ApplicationAdapter {
+public class Main extends Game {
     private SpriteBatch batch;
     private Texture image;
     private Texture grassTexture;
@@ -54,6 +55,7 @@ public class Main extends ApplicationAdapter {
         flower_blue_LTexture = new Texture(Gdx.files.internal("flower_blue_L.png"));
         flower_blue_RTexture = new Texture(Gdx.files.internal("flower_blue_R.png"));
 
+        this.setScreen(new GameScreen());
     }
 
     private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {
@@ -72,6 +74,7 @@ public class Main extends ApplicationAdapter {
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
+        super.render();
         camera.update();
         batch.setProjectionMatrix(camera.combined);
 
