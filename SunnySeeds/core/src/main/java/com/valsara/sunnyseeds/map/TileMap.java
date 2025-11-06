@@ -1,15 +1,13 @@
 package com.valsara.sunnyseeds.map;
 
-public class TileMap {
+import com.valsara.sunnyseeds.Constants;
 
-    private static final int TILE_SIZE = 64;   // taille en pixels
-    private static final int WIDTH = 30;       // colonnes
-    private static final int HEIGHT = 17;      // lignes
+public class TileMap {
 
     private final TileType[][] tiles;
 
     public TileMap() {
-        tiles = new TileType[HEIGHT][WIDTH];
+        tiles = new TileType[Constants.MAP_HEIGHT][Constants.MAP_WIDTH];
     }
 
     public TileType[][] getTiles() {
@@ -17,14 +15,14 @@ public class TileMap {
     }
 
     public int getWidth() {
-        return WIDTH;
+        return Constants.MAP_WIDTH;
     }
 
     public int getHeight() {
-        return HEIGHT;
+        return Constants.MAP_HEIGHT;
     }
 
     public static int getTileSize() {
-        return TILE_SIZE;
+        return Constants.TILE_SIZE;
     }
 }
