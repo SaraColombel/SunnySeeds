@@ -19,7 +19,7 @@ public class Assets {
     public Texture flower_blueTexture;
     public Texture flower_blue_LTexture;
     public Texture flower_blue_RTexture;
-    public static Animation<TextureRegion> flowerBlueAnimation;
+    public Animation<TextureRegion> flowerBlueAnimation;
 
     public Assets() {
         grassTexture = new Texture(Gdx.files.internal("grass.png"));

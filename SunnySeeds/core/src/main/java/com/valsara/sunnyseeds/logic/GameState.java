@@ -149,7 +149,7 @@ public class GameState {
         return money;
     }
 
-    public float getGlobalTime() {
+    public float getGameTime() {
         return gameTime;
     }
 

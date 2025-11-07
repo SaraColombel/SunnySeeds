@@ -5,8 +5,12 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+
+import java.util.Random;
+
 import com.badlogic.gdx.math.Vector3;
 import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
@@ -20,7 +24,7 @@ public class GameScreen implements Screen {
     private final SpriteBatch batch;
     private OrthographicCamera camera;
     private final GameState gameState;
-    private float flowerTime = 0f;
+
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -28,26 +32,15 @@ public class GameScreen implements Screen {
 
         this.batch = game.getBatch();
         this.gameState = new GameState();
-    }
 
-    private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {
-        int w = tex.getWidth();
-        int h = tex.getHeight();
-        float scale = (tilesHigh * Constants.TILE_SIZE) / (float) h;
-        float drawW = w * scale;
-        float drawH = h * scale;
-
-        batch.draw(tex, tileX * Constants.TILE_SIZE, tileY * Constants.TILE_SIZE, drawW, drawH);
+        Random random = new Random();
     }
 
     @Override
     public void render(float delta) {
         handleInput();
         gameState.update(delta);
-
-
-        flowerTime += delta;
-        TextureRegion currentFlowerBlueFrame = Assets.flowerBlueAnimation.getKeyFrame(flowerTime, true);
+        float gameTime = gameState.getGameTime();
 
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -73,7 +66,14 @@ public class GameScreen implements Screen {
         drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
-        batch.draw(currentFlowerBlueFrame, 500, 500);
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 10, 8, 1,
+                1);
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5, 15, 1,
+                1);
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 2, 2, 1,
+                1);
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 22, 13, 1,
+                1);
 
         batch.end();
 
@@ -126,5 +126,34 @@ public class GameScreen implements Screen {
     @Override
     public void dispose() {
         batch.dispose();
+    }
+
+    private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {
+        int w = tex.getWidth();
+        int h = tex.getHeight();
+        float scale = (tilesHigh * Constants.TILE_SIZE) / (float) h;
+        float drawW = w * scale;
+        float drawH = h * scale;
+
+        batch.draw(tex, tileX * Constants.TILE_SIZE, tileY * Constants.TILE_SIZE, drawW, drawH);
+    }
+
+    private void drawAnimatedDecor(Animation<TextureRegion> animation, TextureRegion idleFrame, float gameTime,
+            int tileX, int tileY, float widthTiles, float heightTiles) {
+
+        float cycleDuration = 5f; // toutes les 5s
+        float wiggleDuration = 1f; // 1s d’animation
+
+        float timeInCycle = gameTime % cycleDuration;
+        boolean wiggle = timeInCycle < wiggleDuration;
+
+        float drawWidth = widthTiles * Constants.TILE_SIZE;
+        float drawHeight = heightTiles * Constants.TILE_SIZE;
+
+        TextureRegion frame = wiggle
+                ? animation.getKeyFrame(timeInCycle, true)
+                : idleFrame;
+
+        batch.draw(frame, tileX * Constants.TILE_SIZE, tileY * Constants.TILE_SIZE, drawWidth, drawHeight);
     }
 }
