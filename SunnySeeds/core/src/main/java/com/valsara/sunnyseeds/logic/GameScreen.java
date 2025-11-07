@@ -2,33 +2,81 @@ package com.valsara.sunnyseeds.logic;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector3;
+import com.valsara.sunnyseeds.Assets;
+import com.valsara.sunnyseeds.Constants;
+import com.valsara.sunnyseeds.Main;
 import com.valsara.sunnyseeds.entities.ABuilding;
 
 public class GameScreen implements Screen {
 
-    private static final int TILE_SIZE = 64;
-
-    private final GameState gameState;
-    private final OrthographicCamera camera;
+    private final Main game;
+    private final Assets assets;
     private final SpriteBatch batch;
+    private OrthographicCamera camera;
+    private final GameState gameState;
+    private float flowerTime = 0f;
 
-    public GameScreen() {
+
+    public GameScreen(Main game, Assets assets) {
+        this.game = game;
+        this.assets = assets;
+
+        this.batch = game.getBatch();
         this.gameState = new GameState();
 
-        // Camera simple en mode ortho
-        camera = new OrthographicCamera();
-        camera.setToOrtho(false, 1920, 1080);
+    }
 
-        batch = new SpriteBatch();
+    private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {
+        int w = tex.getWidth();
+        int h = tex.getHeight();
+        float scale = (tilesHigh * Constants.TILE_SIZE) / (float) h;
+        float drawW = w * scale;
+        float drawH = h * scale;
+
+        batch.draw(tex, tileX * Constants.TILE_SIZE, tileY * Constants.TILE_SIZE, drawW, drawH);
     }
 
     @Override
     public void render(float delta) {
         handleInput();
-        gameState.update(delta);
+        flowerTime += Gdx.graphics.getDeltaTime();
+
+        TextureRegion currentFlowerBlueFrame = Assets.flowerBlueAnimation.getKeyFrame(flowerTime, true);
+
+        Gdx.gl.glClearColor(0, 0, 0, 1);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+
+        camera.update();
+        batch.setProjectionMatrix(camera.combined);
+
+        batch.begin();
+
+        for (int y = 0; y < Constants.MAP_HEIGHT; y++) {
+            for (int x = 0; x < Constants.MAP_WIDTH; x++) {
+                batch.draw(assets.grassTexture, x * Constants.TILE_SIZE, y * Constants.TILE_SIZE, Constants.TILE_SIZE,
+                        Constants.TILE_SIZE);
+            }
+        }
+        drawScaledByHeight(assets.millTexture, 3, 5, 11);
+        drawScaledByHeight(assets.barnTexture, 4, 20, 11);
+        drawScaledByHeight(assets.farmHouseTexture, 3, 13, 12);
+        drawScaledByHeight(assets.wellTexture, 3, 16, 5);
+        drawScaledByHeight(assets.field_dryTexture, 4, 7, 1);
+        drawScaledByHeight(assets.field_dryTexture, 4, 19, 1);
+        drawScaledByHeight(assets.field_wetTexture, 4, 7, 6);
+        drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
+        drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
+        drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
+        batch.draw(currentFlowerBlueFrame, 500, 500);
+
+        batch.end();
+
     }
 
     private void handleInput() {
@@ -36,8 +84,8 @@ public class GameScreen implements Screen {
             Vector3 worldPos = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
             camera.unproject(worldPos);
 
-            int tileX = (int) (worldPos.x / TILE_SIZE);
-            int tileY = (int) (worldPos.y / TILE_SIZE);
+            int tileX = (int) (worldPos.x / Constants.TILE_SIZE);
+            int tileY = (int) (worldPos.y / Constants.TILE_SIZE);
 
             gameState.selectBuildingAt(tileX, tileY);
 
@@ -58,6 +106,9 @@ public class GameScreen implements Screen {
 
     @Override
     public void show() {
+        // Camera simple en mode ortho
+        camera = new OrthographicCamera();
+        camera.setToOrtho(false, Constants.MAP_WIDTH * Constants.TILE_SIZE, Constants.MAP_HEIGHT * Constants.TILE_SIZE);
     }
 
     @Override

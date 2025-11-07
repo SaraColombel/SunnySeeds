@@ -21,6 +21,8 @@ public class GameState {
     private static final int FIELD_ROWS = 2;
     private ABuilding selectedBuilding;
 
+
+
     public GameState() {
         init();
     }
