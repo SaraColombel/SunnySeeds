@@ -22,14 +22,12 @@ public class GameScreen implements Screen {
     private final GameState gameState;
     private float flowerTime = 0f;
 
-
     public GameScreen(Main game, Assets assets) {
         this.game = game;
         this.assets = assets;
 
         this.batch = game.getBatch();
         this.gameState = new GameState();
-
     }
 
     private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {
@@ -45,8 +43,10 @@ public class GameScreen implements Screen {
     @Override
     public void render(float delta) {
         handleInput();
-        flowerTime += Gdx.graphics.getDeltaTime();
+        gameState.update(delta);
 
+
+        flowerTime += delta;
         TextureRegion currentFlowerBlueFrame = Assets.flowerBlueAnimation.getKeyFrame(flowerTime, true);
 
         Gdx.gl.glClearColor(0, 0, 0, 1);

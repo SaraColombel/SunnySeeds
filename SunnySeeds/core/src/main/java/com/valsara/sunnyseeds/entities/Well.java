@@ -73,12 +73,12 @@ public class Well extends ABuilding {
      * Recharge le puits en fonction du temps qui passe.
      * refillRate = unités d'eau par seconde.
      */
-    public void refill(double deltaTime) {
-        if (currentWater >= maxWater || refillRate <= 0 || deltaTime <= 0) {
+    public void refill(float delta) {
+        if (currentWater >= maxWater || refillRate <= 0 || delta <= 0) {
             return;
         }
 
-        refillAccumulator += refillRate * deltaTime;
+        refillAccumulator += refillRate * delta;
 
         if (refillAccumulator >= 1.0) {
             int units = (int) refillAccumulator;
@@ -91,7 +91,7 @@ public class Well extends ABuilding {
     /**
      * À appeler à chaque frame dans ta boucle de jeu.
      */
-    public void update(double deltaTime) {
-        refill(deltaTime);
+    public void update(float delta) {
+        refill(delta);
     }
 }

@@ -46,12 +46,12 @@ public class Plant {
      * La plante ne progresse que si elle a reçu assez d’eau
      * pour ce cycle.
      */
-    public void update(double deltaTime) {
+    public void update(float delta) {
         if (isMature()) {
             return;
         }
 
-        elapsedTime += deltaTime;
+        elapsedTime += delta;
         updateState();
     }
 

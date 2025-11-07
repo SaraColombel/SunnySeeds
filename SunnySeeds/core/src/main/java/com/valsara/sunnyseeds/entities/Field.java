@@ -68,9 +68,9 @@ public class Field extends ABuilding {
 
     // --------- Croissance ---------
 
-    public void updateGrowth(double deltaTime) {
+    public void updateGrowth(float delta) {
         if (state == FieldState.WET) {
-            waterTimer += (float) deltaTime;
+            waterTimer += delta;
             if (waterTimer >= DRY_TIME) {
                 waterTimer = 0f;
                 waterLevel = 0;
@@ -81,7 +81,7 @@ public class Field extends ABuilding {
             return;
         }
         if (state == FieldState.WET && waterLevel > 0) {
-            currentPlant.update(deltaTime);
+            currentPlant.update(delta);
             growthProgress = currentPlant.getGrowthProgressRatio();
         }
     }

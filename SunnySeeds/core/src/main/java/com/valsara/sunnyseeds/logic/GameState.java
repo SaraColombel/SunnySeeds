@@ -20,8 +20,8 @@ public class GameState {
     private static final int FIELD_COLS = 2;
     private static final int FIELD_ROWS = 2;
     private ABuilding selectedBuilding;
-
-
+    private float gameTime = 0f;
+    private float timeScale = 1f;
 
     public GameState() {
         init();
@@ -76,15 +76,19 @@ public class GameState {
         return selectedBuilding;
     }
 
-    public void update(double deltaTime) {
+    public void update(float delta) {
+        float scaledDelta = delta * timeScale;
+        // avance l’horloge globale
+        gameTime += scaledDelta;
         // recharge du puits
-        well.update(deltaTime);
+        well.update(scaledDelta);
 
         for (int x = 0; x < FIELD_COLS; x++) {
             for (int y = 0; y < FIELD_ROWS; y++) {
-                fields[x][y].updateGrowth(deltaTime);
+                fields[x][y].updateGrowth(scaledDelta);
             }
         }
+
     }
 
     // ---------- Actions de gameplay ----------
@@ -144,4 +148,9 @@ public class GameState {
     public ResourceStack getMoney() {
         return money;
     }
+
+    public float getGlobalTime() {
+        return gameTime;
+    }
+
 }
