@@ -34,13 +34,13 @@ public class Assets {
         flower_blueTexture = new Texture(Gdx.files.internal("flower_blue.png"));
         flower_blue_LTexture = new Texture(Gdx.files.internal("flower_blue_L.png"));
         flower_blue_RTexture = new Texture(Gdx.files.internal("flower_blue_R.png"));
-        TextureRegion[] frames = new TextureRegion[] {
+        TextureRegion[] flowerBlueFrames = new TextureRegion[] {
                 new TextureRegion(flower_blueTexture),
                 new TextureRegion(flower_blue_LTexture),
                 new TextureRegion(flower_blue_RTexture)
         };
 
-        flowerBlueAnimation = new Animation<>(0.3f, frames);
+        flowerBlueAnimation = new Animation<>(0.3f, flowerBlueFrames);
         flowerBlueAnimation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
     }
 

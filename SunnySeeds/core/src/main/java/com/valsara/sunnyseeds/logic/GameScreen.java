@@ -20,7 +20,7 @@ public class GameScreen implements Screen {
     private final SpriteBatch batch;
     private OrthographicCamera camera;
     private final GameState gameState;
-    private float stateTime = 0f;
+    private float flowerTime = 0f;
 
 
     public GameScreen(Main game, Assets assets) {
@@ -46,9 +46,9 @@ public class GameScreen implements Screen {
     public void render(float delta) {
         gameState.update(delta);
         handleInput();
-        stateTime += Gdx.graphics.getDeltaTime();
+        flowerTime += Gdx.graphics.getDeltaTime();
 
-        TextureRegion currentFrame = Assets.flowerBlueAnimation.getKeyFrame(stateTime, true);
+        TextureRegion currentFlowerBlueFrame = Assets.flowerBlueAnimation.getKeyFrame(flowerTime, true);
 
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -74,7 +74,7 @@ public class GameScreen implements Screen {
         drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
-        batch.draw(currentFrame, 500, 500);
+        batch.draw(currentFlowerBlueFrame, 500, 500);
 
         batch.end();
 
