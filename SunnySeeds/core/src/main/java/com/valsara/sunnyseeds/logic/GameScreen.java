@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector3;
 import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
@@ -19,6 +20,8 @@ public class GameScreen implements Screen {
     private final SpriteBatch batch;
     private OrthographicCamera camera;
     private final GameState gameState;
+    private float stateTime = 0f;
+
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -43,6 +46,9 @@ public class GameScreen implements Screen {
     public void render(float delta) {
         gameState.update(delta);
         handleInput();
+        stateTime += Gdx.graphics.getDeltaTime();
+
+        TextureRegion currentFrame = Assets.flowerBlueAnimation.getKeyFrame(stateTime, true);
 
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -68,6 +74,7 @@ public class GameScreen implements Screen {
         drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
+        batch.draw(currentFrame, 500, 500);
 
         batch.end();
 

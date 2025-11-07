@@ -2,6 +2,8 @@ package com.valsara.sunnyseeds;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public class Assets {
 
@@ -17,6 +19,7 @@ public class Assets {
     public Texture flower_blueTexture;
     public Texture flower_blue_LTexture;
     public Texture flower_blue_RTexture;
+    public static Animation<TextureRegion> flowerBlueAnimation;
 
     public Assets() {
         grassTexture = new Texture(Gdx.files.internal("grass.png"));
@@ -31,6 +34,14 @@ public class Assets {
         flower_blueTexture = new Texture(Gdx.files.internal("flower_blue.png"));
         flower_blue_LTexture = new Texture(Gdx.files.internal("flower_blue_L.png"));
         flower_blue_RTexture = new Texture(Gdx.files.internal("flower_blue_R.png"));
+        TextureRegion[] frames = new TextureRegion[] {
+                new TextureRegion(flower_blueTexture),
+                new TextureRegion(flower_blue_LTexture),
+                new TextureRegion(flower_blue_RTexture)
+        };
+
+        flowerBlueAnimation = new Animation<>(0.3f, frames);
+        flowerBlueAnimation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
     }
 
     public void dispose() {
