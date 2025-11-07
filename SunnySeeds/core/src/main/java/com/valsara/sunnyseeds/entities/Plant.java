@@ -9,18 +9,18 @@ public class Plant {
     }
 
     private final String name;
-    private final double growthTime;
+    private final float growthTime;
     private final int yieldAmount;
     private final ResourceType produceType;
-    private double elapsedTime;
+    private float elapsedTime;
     private PlantState state;
 
-    public Plant(String name, double growthTime, int yieldAmount, ResourceType produceType) {
+    public Plant(String name, float growthTime, int yieldAmount, ResourceType produceType) {
         this.name = name;
         this.growthTime = growthTime;
         this.yieldAmount = yieldAmount;
         this.produceType = produceType;
-        this.elapsedTime = 0.0;
+        this.elapsedTime = 0;
         this.state = PlantState.PLANTED;
 
     }
@@ -61,9 +61,9 @@ public class Plant {
     private void updateState() {
         double ratio = getGrowthProgressRatio();
 
-        if (ratio >= 1.0) {
+        if (ratio >= 1f) {
             state = PlantState.READY;
-        } else if (ratio >= 0.5) {
+        } else if (ratio >= 0.5f) {
             state = PlantState.GROWING;
         } else {
             state = PlantState.PLANTED;
@@ -80,10 +80,10 @@ public class Plant {
     /**
      * Renvoie une progression entre 0.0 et 1.0
      */
-    public double getGrowthProgressRatio() {
-        if (growthTime <= 0) {
-            return 1.0;
+    public float getGrowthProgressRatio() {
+        if (growthTime <= 0f) {
+            return 1f;
         }
-        return Math.min(1.0, elapsedTime / growthTime);
+        return Math.min(1f, elapsedTime / growthTime);
     }
 }
