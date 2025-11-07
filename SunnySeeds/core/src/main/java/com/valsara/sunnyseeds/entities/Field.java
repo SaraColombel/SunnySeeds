@@ -19,7 +19,7 @@ public class Field extends ABuilding {
     private static final float DRY_TIME = 5.0f;
 
     public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel) {
-        super("Field", tileX, tileY, tileWidth, tileHeight, maxLevel);
+        super("Field", tileX, tileY, tileWidth, tileHeight, maxLevel, 100);
         this.currentPlant = null;
         this.waterTimer = 0f;
         this.growthProgress = 0.0;

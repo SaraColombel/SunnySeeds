@@ -8,10 +8,12 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
 import com.valsara.sunnyseeds.Main;
 import com.valsara.sunnyseeds.entities.ABuilding;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
 public class GameScreen implements Screen {
 
@@ -21,7 +23,7 @@ public class GameScreen implements Screen {
     private OrthographicCamera camera;
     private final GameState gameState;
     private float flowerTime = 0f;
-
+    private Stage uiStage;
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -77,7 +79,8 @@ public class GameScreen implements Screen {
         batch.draw(currentFlowerBlueFrame, 500, 500);
 
         batch.end();
-
+        uiStage.act(delta);
+        uiStage.draw();
     }
 
     private void handleInput() {
@@ -91,7 +94,10 @@ public class GameScreen implements Screen {
             gameState.selectBuildingAt(tileX, tileY);
 
             ABuilding selected = gameState.getSelectedBuilding();
+            uiStage.clear();
+
             if (selected != null) {
+                selected.renderUI(uiStage);
                 System.out.println("Clicked on: " + selected.getName()
                         + " at tiles (" + tileX + ", " + tileY + ")");
             } else {
@@ -110,6 +116,9 @@ public class GameScreen implements Screen {
         // Camera simple en mode ortho
         camera = new OrthographicCamera();
         camera.setToOrtho(false, Constants.MAP_WIDTH * Constants.TILE_SIZE, Constants.MAP_HEIGHT * Constants.TILE_SIZE);
+
+        uiStage = new Stage(new ScreenViewport());
+        Gdx.input.setInputProcessor(uiStage);
     }
 
     @Override
@@ -126,6 +135,7 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
+        uiStage.dispose();
         batch.dispose();
     }
 }
