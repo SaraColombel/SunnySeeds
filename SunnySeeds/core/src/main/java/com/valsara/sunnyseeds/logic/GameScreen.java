@@ -7,7 +7,9 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
@@ -85,6 +87,18 @@ public class GameScreen implements Screen {
 
     private void handleInput() {
         if (Gdx.input.justTouched()) {
+
+            // est-ce qu'on clique sur l'UI ?
+            Vector2 stageCoords = uiStage.screenToStageCoordinates(
+                    new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+            Actor hit = uiStage.hit(stageCoords.x, stageCoords.y, true);
+            if (hit != null) {
+                // Clique sur l'interface
+                // On laisse les ClickListener de Scene2D faire leur boulot
+                System.out.println("Clicked on UI: " + hit.getClass().getSimpleName());
+                return;
+            }
+            // Clique sur la map
             Vector3 worldPos = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
             camera.unproject(worldPos);
 
