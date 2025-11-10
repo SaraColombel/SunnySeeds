@@ -206,6 +206,7 @@ public class FarmHouse extends ABuilding {
         boldGen.dispose();
         extraBoldGen.dispose();
         blackGen.dispose();
+
     }
 
     // Création du background
@@ -299,7 +300,7 @@ public class FarmHouse extends ABuilding {
         uiRoot.addActor(upgradeLabel);
 
         // Icône pièce
-        Texture coinTex = new Texture(Gdx.files.internal("Figma/coin.png"));
+        Texture coinTex = new Texture(Gdx.files.internal("Figma/icon/coin.png"));
         coinIcon = new Image(coinTex);
         float coinScale = 0.35f;
         coinIcon.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);

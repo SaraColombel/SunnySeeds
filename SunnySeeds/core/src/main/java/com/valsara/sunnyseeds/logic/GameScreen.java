@@ -11,12 +11,13 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
 import com.valsara.sunnyseeds.Main;
 import com.valsara.sunnyseeds.entities.ABuilding;
-import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.valsara.sunnyseeds.entities.Field;
+import com.valsara.sunnyseeds.HUD;
 
 public class GameScreen implements Screen {
 
@@ -27,6 +28,7 @@ public class GameScreen implements Screen {
     private final GameState gameState;
     private float flowerTime = 0f;
     private Stage uiStage;
+    private HUD hud;
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -103,6 +105,9 @@ public class GameScreen implements Screen {
         batch.draw(currentFlowerBlueFrame, 500, 500);
 
         batch.end();
+        hud.stage.act(delta);
+        hud.stage.draw();
+
         uiStage.act(delta);
         uiStage.draw();
     }
@@ -145,15 +150,21 @@ public class GameScreen implements Screen {
     @Override
     public void resize(int width, int height) {
         camera.setToOrtho(false, width, height);
+        hud.resize(width, height);
+        uiStage.getViewport().update(width, height, true);
     }
 
     @Override
     public void show() {
-        // Camera simple en mode ortho
         camera = new OrthographicCamera();
-        camera.setToOrtho(false, Constants.MAP_WIDTH * Constants.TILE_SIZE, Constants.MAP_HEIGHT * Constants.TILE_SIZE);
+        camera.setToOrtho(false,
+                Constants.MAP_WIDTH * Constants.TILE_SIZE,
+                Constants.MAP_HEIGHT * Constants.TILE_SIZE);
+
+        hud = new HUD(batch);
 
         uiStage = new Stage(new ScreenViewport());
+
         Gdx.input.setInputProcessor(uiStage);
     }
 
@@ -172,6 +183,6 @@ public class GameScreen implements Screen {
     @Override
     public void dispose() {
         uiStage.dispose();
-        batch.dispose();
+        hud.dispose();
     }
 }
