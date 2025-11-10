@@ -8,14 +8,20 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Vector2;
 
 import java.util.Random;
 
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
 import com.valsara.sunnyseeds.Main;
 import com.valsara.sunnyseeds.entities.ABuilding;
+import com.valsara.sunnyseeds.entities.Field;
+import com.valsara.sunnyseeds.HUD;
 
 public class GameScreen implements Screen {
 
@@ -24,7 +30,9 @@ public class GameScreen implements Screen {
     private final SpriteBatch batch;
     private OrthographicCamera camera;
     private final GameState gameState;
-
+    private float flowerTime = 0f;
+    private Stage uiStage;
+    private HUD hud;
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -38,6 +46,7 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
+        // gameState.update(delta);
         handleInput();
         gameState.update(delta);
         float gameTime = gameState.getGameTime();
@@ -56,14 +65,35 @@ public class GameScreen implements Screen {
                         Constants.TILE_SIZE);
             }
         }
+
+        for (Field[] column : gameState.getFields()) {
+            for (Field field : column) {
+                if (field == null)
+                    continue;
+
+                Texture tex = switch (field.getState()) {
+                    case WET -> assets.field_wetTexture;
+                    default -> assets.field_dryTexture;
+                };
+
+                drawScaledByHeight(
+                        tex,
+                        field.getTileHeight(),
+                        field.getTileX(),
+                        field.getTileY());
+            }
+        }
+
         drawScaledByHeight(assets.millTexture, 3, 5, 11);
         drawScaledByHeight(assets.barnTexture, 4, 20, 11);
         drawScaledByHeight(assets.farmHouseTexture, 3, 13, 12);
         drawScaledByHeight(assets.wellTexture, 3, 16, 5);
-        drawScaledByHeight(assets.field_dryTexture, 4, 7, 1);
-        drawScaledByHeight(assets.field_dryTexture, 4, 19, 1);
-        drawScaledByHeight(assets.field_wetTexture, 4, 7, 6);
-        drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
+
+        // drawScaledByHeight(assets.field_dryTexture, 4, 7, 1);
+        // drawScaledByHeight(assets.field_dryTexture, 4, 19, 1);
+        // drawScaledByHeight(assets.field_wetTexture, 4, 7, 6);
+        // drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
+
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 10, 8, 1,
@@ -76,11 +106,27 @@ public class GameScreen implements Screen {
                 1);
 
         batch.end();
+        hud.stage.act(delta);
+        hud.stage.draw();
 
+        uiStage.act(delta);
+        uiStage.draw();
     }
 
     private void handleInput() {
         if (Gdx.input.justTouched()) {
+
+            // est-ce qu'on clique sur l'UI ?
+            Vector2 stageCoords = uiStage.screenToStageCoordinates(
+                    new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+            Actor hit = uiStage.hit(stageCoords.x, stageCoords.y, true);
+            if (hit != null) {
+                // Clique sur l'interface
+                // On laisse les ClickListener de Scene2D faire leur boulot
+                System.out.println("Clicked on UI: " + hit.getClass().getSimpleName());
+                return;
+            }
+            // Clique sur la map
             Vector3 worldPos = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
             camera.unproject(worldPos);
 
@@ -90,7 +136,10 @@ public class GameScreen implements Screen {
             gameState.selectBuildingAt(tileX, tileY);
 
             ABuilding selected = gameState.getSelectedBuilding();
+            uiStage.clear();
+
             if (selected != null) {
+                selected.renderUI(uiStage);
                 System.out.println("Clicked on: " + selected.getName()
                         + " at tiles (" + tileX + ", " + tileY + ")");
             } else {
@@ -102,13 +151,22 @@ public class GameScreen implements Screen {
     @Override
     public void resize(int width, int height) {
         camera.setToOrtho(false, width, height);
+        hud.resize(width, height);
+        uiStage.getViewport().update(width, height, true);
     }
 
     @Override
     public void show() {
-        // Camera simple en mode ortho
         camera = new OrthographicCamera();
-        camera.setToOrtho(false, Constants.MAP_WIDTH * Constants.TILE_SIZE, Constants.MAP_HEIGHT * Constants.TILE_SIZE);
+        camera.setToOrtho(false,
+                Constants.MAP_WIDTH * Constants.TILE_SIZE,
+                Constants.MAP_HEIGHT * Constants.TILE_SIZE);
+
+        hud = new HUD(batch);
+
+        uiStage = new Stage(new ScreenViewport());
+
+        Gdx.input.setInputProcessor(uiStage);
     }
 
     @Override
@@ -125,7 +183,8 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
-        batch.dispose();
+        uiStage.dispose();
+        hud.dispose();
     }
 
     private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {

@@ -8,7 +8,7 @@ public class Well extends ABuilding {
     private double refillAccumulator; // pour gérer les fractions
 
     public Well(int tileX, int tileY, int tileWidth, int tileHeight, int maxWater, double refillRate, int maxLevel) {
-        super("Well", tileX, tileY, tileWidth, tileHeight, maxLevel);
+        super("Well", tileX, tileY, tileWidth, tileHeight, maxLevel, 200);
         this.maxWater = maxWater;
         this.refillRate = refillRate;
         this.currentWater = maxWater;
