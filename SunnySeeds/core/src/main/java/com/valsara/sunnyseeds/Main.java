@@ -25,6 +25,7 @@ public class Main extends Game {
 
         setScreen(new MenuScreen(this, assets));
 
+        // this.setScreen(new GameScreen());
     }
 
     public SpriteBatch getBatch() {
