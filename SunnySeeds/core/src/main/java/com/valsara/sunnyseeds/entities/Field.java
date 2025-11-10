@@ -157,8 +157,8 @@ public class Field extends ABuilding {
     // Attributs de classe (Field)
     private Group uiRoot;
     private Image background, upgradeBg;
-    private Label uiTitle, humidityLabel, levelLabel, waterLabel, upgradeLabel, priceLabel;
-    private BitmapFont bigFont, mediumBigFont, mediumFont, smallFont;
+    private Label uiTitle, stateLabel, levelLabel, waterLabel, upgradeLabel, priceLabel;
+    private BitmapFont blackFont, extraBoldFont, boldFont, mediumFont, smallFont;
 
     private List<PlantingOption> plantingOptions;
     private final FarmHouse farmHouse;
@@ -188,20 +188,26 @@ public class Field extends ABuilding {
         FreeTypeFontGenerator lightGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Light.ttf"));
         FreeTypeFontGenerator regularGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Regular.ttf"));
         FreeTypeFontGenerator boldGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Bold.ttf"));
-        FreeTypeFontGenerator extraBold = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-ExtraBold.ttf"));
+        FreeTypeFontGenerator extraBoldGen = new FreeTypeFontGenerator(
+                Gdx.files.internal("fonts/Nunito-ExtraBold.ttf"));
         FreeTypeFontGenerator blackGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Black.ttf"));
+        FreeTypeFontGenerator mediumGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Medium.ttf"));
 
-        FreeTypeFontGenerator.FreeTypeFontParameter bigParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        bigParam.size = 34;
-        bigFont = blackGen.generateFont(bigParam);
+        FreeTypeFontGenerator.FreeTypeFontParameter blackParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        blackParam.size = 34;
+        blackFont = blackGen.generateFont(blackParam);
 
-        FreeTypeFontGenerator.FreeTypeFontParameter mediumBigParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        mediumBigParam.size = 32;
-        mediumBigFont = extraBold.generateFont(mediumBigParam);
+        FreeTypeFontGenerator.FreeTypeFontParameter extraBoldParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        extraBoldParam.size = 32;
+        extraBoldFont = extraBoldGen.generateFont(extraBoldParam);
+
+        FreeTypeFontGenerator.FreeTypeFontParameter boldParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        boldParam.size = 26;
+        boldFont = boldGen.generateFont(boldParam);
 
         FreeTypeFontGenerator.FreeTypeFontParameter mediumParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        mediumParam.size = 26;
-        mediumFont = boldGen.generateFont(mediumParam);
+        mediumParam.size = 23;
+        mediumFont = mediumGen.generateFont(mediumParam);
 
         FreeTypeFontGenerator.FreeTypeFontParameter smallParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
         smallParam.size = 20;
@@ -210,7 +216,7 @@ public class Field extends ABuilding {
         lightGen.dispose();
         regularGen.dispose();
         boldGen.dispose();
-        extraBold.dispose();
+        extraBoldGen.dispose();
         blackGen.dispose();
     }
 
@@ -242,7 +248,7 @@ public class Field extends ABuilding {
 
     // 3. Titres (Field / State / Level)
     private void addTitles() {
-        uiTitle = new Label("Field", new Label.LabelStyle(bigFont, Color.valueOf("5A4630")));
+        uiTitle = new Label("Field", new Label.LabelStyle(blackFont, Color.valueOf("5A4630")));
         uiTitle.setPosition(227, background.getHeight() - 55);
         uiRoot.addActor(uiTitle);
 
@@ -253,12 +259,14 @@ public class Field extends ABuilding {
             case PLANTED -> "Planté";
         };
 
-        humidityLabel = new Label(stateText, new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
-        humidityLabel.setPosition(210, background.getHeight() - 120);
-        uiRoot.addActor(humidityLabel);
+        stateLabel = new Label(stateText, new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
+        stateLabel.pack();
+        float centerX = background.getWidth() / 2f;
+        stateLabel.setPosition(centerX - stateLabel.getWidth() / 2f, background.getHeight() - 120);
+        uiRoot.addActor(stateLabel);
 
         levelLabel = new Label("Level " + level,
-                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
         levelLabel.setPosition(225, background.getHeight() - 170);
         uiRoot.addActor(levelLabel);
     }
@@ -304,7 +312,7 @@ public class Field extends ABuilding {
         upgradeBg.setPosition(btnX, btnY);
         uiRoot.addActor(upgradeBg);
 
-        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
+        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
         upgradeLabel.setPosition(btnX + 50, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
         uiRoot.addActor(upgradeLabel);
 
@@ -316,7 +324,7 @@ public class Field extends ABuilding {
         uiRoot.addActor(coinIconLocal);
 
         priceLabel = new Label(String.valueOf(getUpgradeCost()),
-                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
         priceLabel.setPosition(coinIconLocal.getX() + coinIconLocal.getWidth() + 10,
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
@@ -467,52 +475,52 @@ public class Field extends ABuilding {
         // Texte d’information
         Label info = new Label(
                 "Ce champ est sec, arroses-le\npour pouvoir planter",
-                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
         info.setAlignment(Align.center);
         info.pack();
         info.setPosition(
                 (background.getWidth() - info.getWidth()) / 2f,
-                background.getHeight() / 2f + 40);
+                background.getHeight() / 2f + 55);
         uiRoot.addActor(info);
 
         // --- Bouton "Arroser" (fond bleu depuis Figma/button/arroser.png) ---
         Texture arroserTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
         Image arroserBg = new Image(arroserTex);
 
-        float btnScale = 0.7f; // ajuste si trop grand/petit
+        float btnScale = 0.7f;
         arroserBg.setSize(arroserBg.getWidth() * btnScale, arroserBg.getHeight() * btnScale);
 
         float btnX = (background.getWidth() - arroserBg.getWidth()) / 2f;
-        float btnY = background.getHeight() / 2f - 20f;
+        float btnY = background.getHeight() / 2f - 75f;
         arroserBg.setPosition(btnX, btnY);
         uiRoot.addActor(arroserBg);
 
         // Label "Arroser"
         Label arroserLabel = new Label(
                 "Arroser",
-                new Label.LabelStyle(mediumFont, Color.valueOf("30475A")));
+                new Label.LabelStyle(boldFont, Color.valueOf("30475A")));
         arroserLabel.pack();
         arroserLabel.setPosition(
-                btnX + 35,
-                btnY + (arroserBg.getHeight() - arroserLabel.getHeight()) / 2f + 3);
+                btnX + 65,
+                btnY + (arroserBg.getHeight() - arroserLabel.getHeight()) / 2f);
         arroserLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(arroserLabel);
 
         // Icône eau + coût (ex: 100)
         Image waterIconLocal = createSmallIcon(waterTex);
         waterIconLocal.setPosition(
-                arroserLabel.getX() + arroserLabel.getWidth() + 15,
-                btnY + (arroserBg.getHeight() - waterIconLocal.getHeight()) / 2f + 2);
+                arroserLabel.getX() + arroserLabel.getWidth() + 20,
+                btnY + (arroserBg.getHeight() - waterIconLocal.getHeight()) / 2f);
         waterIconLocal.setTouchable(Touchable.disabled);
         uiRoot.addActor(waterIconLocal);
 
         Label waterCostLabel = new Label(
-                "100", // à remplacer par ton vrai coût d’arrosage
-                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+                "100",
+                new Label.LabelStyle(mediumFont, Color.valueOf("30475A")));
         waterCostLabel.pack();
         waterCostLabel.setPosition(
-                waterIconLocal.getX() + waterIconLocal.getWidth() + 8,
-                btnY + (arroserBg.getHeight() - waterCostLabel.getHeight()) / 2f + 1);
+                waterIconLocal.getX() + waterIconLocal.getWidth() + 10,
+                btnY + (arroserBg.getHeight() - waterCostLabel.getHeight()) / 2f);
         waterCostLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(waterCostLabel);
 
