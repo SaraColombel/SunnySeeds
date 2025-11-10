@@ -48,7 +48,7 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        gameState.update(delta);
+        // gameState.update(delta);
         handleInput();
         flowerTime += Gdx.graphics.getDeltaTime();
 

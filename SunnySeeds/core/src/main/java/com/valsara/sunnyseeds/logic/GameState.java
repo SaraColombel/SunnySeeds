@@ -36,10 +36,10 @@ public class GameState {
 
         fields = new Field[FIELD_COLS][FIELD_ROWS];
 
-        fields[0][0] = new Field(7, 1, 8, 4, 3, farmHouse); // champ1
-        fields[1][0] = new Field(19, 1, 8, 4, 3, farmHouse); // champ2
-        fields[0][1] = new Field(7, 6, 8, 4, 3, farmHouse); // champ3
-        fields[1][1] = new Field(19, 6, 8, 4, 3, farmHouse); // champ4
+        fields[0][0] = new Field(7, 1, 8, 4, 3, Field.FieldState.DRY, farmHouse); // champ1
+        fields[1][0] = new Field(19, 1, 8, 4, 3, Field.FieldState.DRY, farmHouse); // champ2
+        fields[0][1] = new Field(7, 6, 8, 4, 3, Field.FieldState.WET, farmHouse); // champ3
+        fields[1][1] = new Field(19, 6, 8, 4, 3, Field.FieldState.WET, farmHouse); // champ4
     }
 
     public ABuilding getBuildingAt(int tileX, int tileY) {

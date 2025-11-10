@@ -11,6 +11,8 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.utils.Align;
+
 import java.util.*;
 
 import com.badlogic.gdx.scenes.scene2d.Group;
@@ -20,7 +22,8 @@ public class Field extends ABuilding {
     public enum FieldState {
         DRY,
         WET,
-        FALLOW
+        FALLOW,
+        PLANTED
     }
 
     private Plant currentPlant;
@@ -33,14 +36,15 @@ public class Field extends ABuilding {
     private static final int MAX_WATER = 100;
     private static final float DRY_TIME = 5.0f;
 
-    public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel, FarmHouse farmhouse) {
+    public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel, FieldState state,
+            FarmHouse farmhouse) {
         super("Field", tileX, tileY, tileWidth, tileHeight, maxLevel, 100);
         this.currentPlant = null;
         this.waterTimer = 0f;
         this.growthProgress = 0.0;
         this.waterLevel = 0;
         this.isPlanted = false;
-        this.state = FieldState.DRY;
+        this.state = state;
         this.farmHouse = farmhouse;
     }
 
@@ -170,9 +174,10 @@ public class Field extends ABuilding {
         createLayout();
         addTitles();
         addWaterStatus();
-        addCropRows(farmHouse);
-        addUpgradeButton();
 
+        addStateSpecificContent(uiStage);
+
+        addUpgradeButton();
         uiStage.addActor(uiRoot);
     }
 
@@ -235,23 +240,30 @@ public class Field extends ABuilding {
 
     }
 
-    // 3. Titres (Field / Humide / Level 1)
+    // 3. Titres (Field / State / Level)
     private void addTitles() {
         uiTitle = new Label("Field", new Label.LabelStyle(bigFont, Color.valueOf("5A4630")));
         uiTitle.setPosition(227, background.getHeight() - 55);
         uiRoot.addActor(uiTitle);
 
-        humidityLabel = new Label("Humide", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
+        String stateText = switch (state) {
+            case DRY -> "Sec";
+            case WET -> "Humide";
+            case FALLOW -> "En friche";
+            case PLANTED -> "Planté";
+        };
+
+        humidityLabel = new Label(stateText, new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
         humidityLabel.setPosition(210, background.getHeight() - 120);
         uiRoot.addActor(humidityLabel);
 
-        levelLabel = new Label("Level " + level, // niveau du champ
+        levelLabel = new Label("Level " + level,
                 new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
         levelLabel.setPosition(225, background.getHeight() - 170);
         uiRoot.addActor(levelLabel);
     }
 
-    // 4. Statut d’eau (icône + 60/100)
+    // 4. Statut d’eau (icône + niv)
     private void addWaterStatus() {
         waterIcon = createSmallIcon(waterTex);
 
@@ -269,8 +281,66 @@ public class Field extends ABuilding {
         uiRoot.addActor(waterLabel);
     }
 
-    // 5. Lignes de cultures
-    private void addCropRows(FarmHouse farmhouse) {
+    // 5. Ajout du content en fonction du state du champ
+    private void addStateSpecificContent(Stage uiStage) {
+        switch (state) {
+            case DRY -> buildDryUI(uiStage);
+            case WET -> buildWetUI(farmHouse);
+            case FALLOW -> System.err.println("Fallow");
+            case PLANTED -> System.err.println("Planted");
+        }
+    }
+
+    // 6. Bouton d’upgrade
+    private void addUpgradeButton() {
+        Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
+        upgradeBg = new Image(btnTex);
+
+        float btnScale = 0.8f;
+        upgradeBg.setSize(upgradeBg.getWidth() * btnScale, upgradeBg.getHeight() * btnScale);
+
+        float btnY = 40f;
+        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f + 5;
+        upgradeBg.setPosition(btnX, btnY);
+        uiRoot.addActor(upgradeBg);
+
+        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
+        upgradeLabel.setPosition(btnX + 50, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
+        uiRoot.addActor(upgradeLabel);
+
+        Image coinIconLocal = new Image(coinTex);
+        float coinScale = 0.35f;
+        coinIconLocal.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);
+        coinIconLocal.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 30,
+                btnY + (upgradeBg.getHeight() - coinIconLocal.getHeight()) / 2f - 1);
+        uiRoot.addActor(coinIconLocal);
+
+        priceLabel = new Label(String.valueOf(getUpgradeCost()),
+                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        priceLabel.setPosition(coinIconLocal.getX() + coinIconLocal.getWidth() + 10,
+                btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
+        uiRoot.addActor(priceLabel);
+
+        upgradeBg.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                upgrade();
+                priceLabel.setText(String.valueOf(getUpgradeCost()));
+            }
+        });
+    }
+
+    // Taille des icones
+    private Image createSmallIcon(Texture texture) {
+        Image img = new Image(texture);
+        float ratio = (float) texture.getWidth() / texture.getHeight();
+        img.setSize(SMALL_ICON_HEIGHT * ratio, SMALL_ICON_HEIGHT);
+        return img;
+    }
+
+    // CONTENT STATE ALL FIELDS
+    // Content WET Field
+    private void buildWetUI(FarmHouse farmhouse) {
         float firstRowY = background.getHeight() / 2f - 40;
         float rowSpacing = 100f;
 
@@ -290,15 +360,7 @@ public class Field extends ABuilding {
         }
     }
 
-    // Taille des icones
-    private Image createSmallIcon(Texture texture) {
-        Image img = new Image(texture);
-        float ratio = (float) texture.getWidth() / texture.getHeight();
-        img.setSize(SMALL_ICON_HEIGHT * ratio, SMALL_ICON_HEIGHT);
-        return img;
-    }
-
-    // crée une ligne de culture (nom + coûts + icône rond à droite)
+    // Crée une ligne de culture (nom + coûts + icône rond à droite)
     private void addCropRow(PlantingOption option, float y) {
 
         // fond jaune arrondi
@@ -393,50 +455,82 @@ public class Field extends ABuilding {
         }
     }
 
-    // 6. Bouton d’upgrade (même logique que FarmHouse)
-    private void addUpgradeButton() {
-        Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
-        upgradeBg = new Image(btnTex);
-
-        float btnScale = 0.8f;
-        upgradeBg.setSize(upgradeBg.getWidth() * btnScale, upgradeBg.getHeight() * btnScale);
-
-        float btnY = 40f;
-        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f + 5;
-        upgradeBg.setPosition(btnX, btnY);
-        uiRoot.addActor(upgradeBg);
-
-        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
-        upgradeLabel.setPosition(btnX + 50, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
-        uiRoot.addActor(upgradeLabel);
-
-        Image coinIconLocal = new Image(coinTex);
-        float coinScale = 0.35f;
-        coinIconLocal.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);
-        coinIconLocal.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 30,
-                btnY + (upgradeBg.getHeight() - coinIconLocal.getHeight()) / 2f - 1);
-        uiRoot.addActor(coinIconLocal);
-
-        priceLabel = new Label(String.valueOf(getUpgradeCost()),
-                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
-        priceLabel.setPosition(coinIconLocal.getX() + coinIconLocal.getWidth() + 10,
-                btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
-        uiRoot.addActor(priceLabel);
-
-        upgradeBg.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                upgrade();
-                priceLabel.setText(String.valueOf(getUpgradeCost()));
-            }
-        });
-    }
-
     private void plantCrop(PlantingOption option) {
         // Exemple :
         // consumeWater(option.getWaterCost());
         // consumeSeeds(option.getSeedType(), option.getSeedCost());
         // startPlantGrowth(option.getResultType());
+    }
+
+    // Content DRY Field
+    private void buildDryUI(Stage uiStage) {
+        // Texte d’information
+        Label info = new Label(
+                "Ce champ est sec, arroses-le\npour pouvoir planter",
+                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+        info.setAlignment(Align.center);
+        info.pack();
+        info.setPosition(
+                (background.getWidth() - info.getWidth()) / 2f,
+                background.getHeight() / 2f + 40);
+        uiRoot.addActor(info);
+
+        // --- Bouton "Arroser" (fond bleu depuis Figma/button/arroser.png) ---
+        Texture arroserTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
+        Image arroserBg = new Image(arroserTex);
+
+        float btnScale = 0.7f; // ajuste si trop grand/petit
+        arroserBg.setSize(arroserBg.getWidth() * btnScale, arroserBg.getHeight() * btnScale);
+
+        float btnX = (background.getWidth() - arroserBg.getWidth()) / 2f;
+        float btnY = background.getHeight() / 2f - 20f;
+        arroserBg.setPosition(btnX, btnY);
+        uiRoot.addActor(arroserBg);
+
+        // Label "Arroser"
+        Label arroserLabel = new Label(
+                "Arroser",
+                new Label.LabelStyle(mediumFont, Color.valueOf("30475A")));
+        arroserLabel.pack();
+        arroserLabel.setPosition(
+                btnX + 35,
+                btnY + (arroserBg.getHeight() - arroserLabel.getHeight()) / 2f + 3);
+        arroserLabel.setTouchable(Touchable.disabled);
+        uiRoot.addActor(arroserLabel);
+
+        // Icône eau + coût (ex: 100)
+        Image waterIconLocal = createSmallIcon(waterTex);
+        waterIconLocal.setPosition(
+                arroserLabel.getX() + arroserLabel.getWidth() + 15,
+                btnY + (arroserBg.getHeight() - waterIconLocal.getHeight()) / 2f + 2);
+        waterIconLocal.setTouchable(Touchable.disabled);
+        uiRoot.addActor(waterIconLocal);
+
+        Label waterCostLabel = new Label(
+                "100", // à remplacer par ton vrai coût d’arrosage
+                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+        waterCostLabel.pack();
+        waterCostLabel.setPosition(
+                waterIconLocal.getX() + waterIconLocal.getWidth() + 8,
+                btnY + (arroserBg.getHeight() - waterCostLabel.getHeight()) / 2f + 1);
+        waterCostLabel.setTouchable(Touchable.disabled);
+        uiRoot.addActor(waterCostLabel);
+
+        // Clic sur le bouton "Arroser"
+        arroserBg.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // if (hasEnoughWater(100)) {
+                // consumeWater(100);
+                // state = FieldState.WET;
+                // }
+                Field.this.water();
+
+                uiStage.clear();
+                Field.this.renderUI(uiStage);
+                Gdx.app.log("Field", "Arroser cliqué");
+            }
+        });
     }
 
 }

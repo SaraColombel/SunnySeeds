@@ -251,7 +251,7 @@ public class FarmHouse extends ABuilding {
     // Ajout des icones et textes de ressources/bâtiment
     private void addResources() {
         // Carotte
-        Texture carrotTex = new Texture(Gdx.files.internal("Figma/carrot.png"));
+        Texture carrotTex = new Texture(Gdx.files.internal("Figma/icon/carrot_icon.png"));
         carrotIcon = new Image(carrotTex);
         float scaleCarrot = 0.5f;
         carrotIcon.setSize(carrotTex.getWidth() * scaleCarrot, carrotTex.getHeight() * scaleCarrot);
