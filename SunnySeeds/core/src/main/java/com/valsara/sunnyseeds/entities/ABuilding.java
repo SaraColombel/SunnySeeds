@@ -82,4 +82,20 @@ public abstract class ABuilding implements IInspectable {
         // font.draw(batch, "Niveau : " + level, posX, posY - 20);
         // font.draw(batch, "Coût upgrade : " + upgradeCost, posX, posY - 40);
     }
+
+    public int getTileX() {
+        return x;
+    }
+
+    public int getTileY() {
+        return y;
+    }
+
+    public int getTileWidth() {
+        return width;
+    }
+
+    public int getTileHeight() {
+        return height;
+    }
 }

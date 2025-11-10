@@ -16,6 +16,7 @@ import com.valsara.sunnyseeds.Constants;
 import com.valsara.sunnyseeds.Main;
 import com.valsara.sunnyseeds.entities.ABuilding;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.valsara.sunnyseeds.entities.Field;
 
 public class GameScreen implements Screen {
 
@@ -68,14 +69,35 @@ public class GameScreen implements Screen {
                         Constants.TILE_SIZE);
             }
         }
+
+        for (Field[] column : gameState.getFields()) {
+            for (Field field : column) {
+                if (field == null)
+                    continue;
+
+                Texture tex = switch (field.getState()) {
+                    case WET -> assets.field_wetTexture;
+                    default -> assets.field_dryTexture;
+                };
+
+                drawScaledByHeight(
+                        tex,
+                        field.getTileHeight(),
+                        field.getTileX(),
+                        field.getTileY());
+            }
+        }
+
         drawScaledByHeight(assets.millTexture, 3, 5, 11);
         drawScaledByHeight(assets.barnTexture, 4, 20, 11);
         drawScaledByHeight(assets.farmHouseTexture, 3, 13, 12);
         drawScaledByHeight(assets.wellTexture, 3, 16, 5);
-        drawScaledByHeight(assets.field_dryTexture, 4, 7, 1);
-        drawScaledByHeight(assets.field_dryTexture, 4, 19, 1);
-        drawScaledByHeight(assets.field_wetTexture, 4, 7, 6);
-        drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
+
+        // drawScaledByHeight(assets.field_dryTexture, 4, 7, 1);
+        // drawScaledByHeight(assets.field_dryTexture, 4, 19, 1);
+        // drawScaledByHeight(assets.field_wetTexture, 4, 7, 6);
+        // drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
+
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
         batch.draw(currentFlowerBlueFrame, 500, 500);
