@@ -43,6 +43,6 @@ public class PlantingOption {
     }
 
     public String getDisplayName() {
-        return resultType.name().replace("_", " ").toUpperCase();
+        return resultType.getDisplayName();
     }
 }

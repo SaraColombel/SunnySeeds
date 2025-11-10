@@ -29,12 +29,12 @@ public class FarmHouse extends ABuilding {
     private void initDefaultPrices() {
         // Achat
         buyPrices.put(ResourceType.WHEAT_SEED, 10);
-        buyPrices.put(ResourceType.CORN_SEED, 15);
+        buyPrices.put(ResourceType.CARROT_SEED, 15);
         buyPrices.put(ResourceType.WATER, 1);
 
         // Vente
         sellPrices.put(ResourceType.WHEAT, 5);
-        sellPrices.put(ResourceType.CORN, 7);
+        sellPrices.put(ResourceType.CARROT, 7);
         sellPrices.put(ResourceType.FLOUR, 20);
     }
 
@@ -229,12 +229,12 @@ public class FarmHouse extends ABuilding {
         uiRoot.addActor(uiTitle);
 
         title = new Label("Farm's Name", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
-        title.setPosition(170, background.getHeight() - 130);
+        title.setPosition(160, background.getHeight() - 120);
         uiRoot.addActor(title);
 
         levelLabel = new Label("Level " + level + " --> " + (level + 1),
                 new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
-        levelLabel.setPosition(170, background.getHeight() - 180);
+        levelLabel.setPosition(180, background.getHeight() - 170);
         uiRoot.addActor(levelLabel);
     }
 

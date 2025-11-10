@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
@@ -222,31 +223,31 @@ public class Field extends ABuilding {
 
         // textures communes
         waterTex = new Texture(Gdx.files.internal("Figma/water.png"));
-        wheatTex = new Texture(Gdx.files.internal("Figma/wheat_icon.png"));
+        wheatTex = new Texture(Gdx.files.internal("Figma/icon/wheat_icon.png"));
         seedTex = new Texture(Gdx.files.internal("Figma/seed.png"));
         coinTex = new Texture(Gdx.files.internal("Figma/coin.png"));
-        cropBgTex = new Texture(Gdx.files.internal("Figma/field_row.png")); // fond jaune d’une ligne
+        cropBgTex = new Texture(Gdx.files.internal("Figma/field_row.png"));
 
         // Différentes graines
         plantingOptions = new ArrayList<>();
-        plantingOptions.add(new PlantingOption(ResourceType.WHEAT_SEED, ResourceType.WHEAT, 40, 1, 10, true));
-        plantingOptions.add(new PlantingOption(ResourceType.CORN_SEED, ResourceType.CORN, 60, 1, 15, true));
+        plantingOptions.add(new PlantingOption(ResourceType.WHEAT_SEED, ResourceType.WHEAT, 40, 01, 10, true));
+        plantingOptions.add(new PlantingOption(ResourceType.CARROT_SEED, ResourceType.CARROT, 60, 01, 15, true));
 
     }
 
     // 3. Titres (Field / Humide / Level 1)
     private void addTitles() {
         uiTitle = new Label("Field", new Label.LabelStyle(bigFont, Color.valueOf("5A4630")));
-        uiTitle.setPosition(227, background.getHeight() - 50);
+        uiTitle.setPosition(227, background.getHeight() - 55);
         uiRoot.addActor(uiTitle);
 
         humidityLabel = new Label("Humide", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
-        humidityLabel.setPosition(207, background.getHeight() - 120);
+        humidityLabel.setPosition(210, background.getHeight() - 120);
         uiRoot.addActor(humidityLabel);
 
         levelLabel = new Label("Level " + level, // niveau du champ
                 new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
-        levelLabel.setPosition(225, background.getHeight() - 160);
+        levelLabel.setPosition(225, background.getHeight() - 170);
         uiRoot.addActor(levelLabel);
     }
 
@@ -257,21 +258,21 @@ public class Field extends ABuilding {
         float centerX = background.getWidth() / 2f;
         float waterY = background.getHeight() - 230;
 
-        waterIcon.setPosition(centerX - 40, waterY);
+        waterIcon.setPosition(centerX - 45, waterY + 29);
         uiRoot.addActor(waterIcon);
 
         // ici tu peux remplacer 60 et 100 par field.getCurrentWater(),
         // field.getMaxWater()
         String waterText = "60/100";
-        waterLabel = new Label(waterText, new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
-        waterLabel.setPosition(centerX - 5, waterY + 5);
+        waterLabel = new Label(waterText, new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+        waterLabel.setPosition(centerX - 20, waterY + 25);
         uiRoot.addActor(waterLabel);
     }
 
     // 5. Lignes de cultures
     private void addCropRows() {
         float firstRowY = background.getHeight() / 2f - 40;
-        float rowSpacing = 80f;
+        float rowSpacing = 100f;
 
         for (int i = 0; i < plantingOptions.size(); i++) {
             PlantingOption option = plantingOptions.get(i);
@@ -294,16 +295,18 @@ public class Field extends ABuilding {
         Image rowBg = new Image(cropBgTex);
         float rowScale = 0.5f;
         rowBg.setSize(cropBgTex.getWidth() * rowScale, cropBgTex.getHeight() * rowScale);
-        rowBg.setPosition(40, y);
+        rowBg.setPosition(60, y + 70);
         uiRoot.addActor(rowBg);
 
         // nom de la culture (ex: "BLÉ", "CAROTTES")
-        Label nameLabel = new Label(option.getDisplayName(),
-                new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
-        nameLabel.setPosition(rowBg.getX() + 20, rowBg.getY() + rowBg.getHeight() - 35);
+        Label.LabelStyle nameStyle = new Label.LabelStyle(mediumFont, Color.valueOf("5A4630"));
+        // nameStyle.font.getData().setScale(0.8f);
+
+        Label nameLabel = new Label(option.getDisplayName(), nameStyle);
+        nameLabel.setPosition(rowBg.getX() + 20, rowBg.getY() + rowBg.getHeight() - 45);
         uiRoot.addActor(nameLabel);
 
-        float iconY = rowBg.getY() + 15;
+        float iconY = rowBg.getY() + 12;
         float x = rowBg.getX() + 20;
 
         // eau
@@ -313,17 +316,17 @@ public class Field extends ABuilding {
 
         Label waterCostLabel = new Label(String.valueOf(option.getWaterCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
-        waterCostLabel.setPosition(water.getX() + water.getWidth() + 5, iconY + 4);
+        waterCostLabel.setPosition(water.getX() + water.getWidth() + 5, iconY - 3);
         uiRoot.addActor(waterCostLabel);
 
         // graines
         Image seed = createSmallIcon(seedTex);
-        seed.setPosition(waterCostLabel.getX() + 40, iconY);
+        seed.setPosition(waterCostLabel.getX() + 45, iconY);
         uiRoot.addActor(seed);
 
         Label seedLabel = new Label(String.valueOf(option.getSeedCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
-        seedLabel.setPosition(seed.getX() + seed.getWidth() + 5, iconY + 4);
+        seedLabel.setPosition(seed.getX() + seed.getWidth() + 5, iconY - 3);
         uiRoot.addActor(seedLabel);
 
         // pièces
@@ -333,11 +336,11 @@ public class Field extends ABuilding {
 
         Label moneyLabel = new Label(String.valueOf(option.getMoneyCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
-        moneyLabel.setPosition(coin.getX() + coin.getWidth() + 5, iconY + 4);
+        moneyLabel.setPosition(coin.getX() + coin.getWidth() + 5, iconY - 3);
         uiRoot.addActor(moneyLabel);
 
         // icône rond à droite (dispo / grisée)
-        String iconPath = option.isAvailable() ? "Figma/crop_available.png" : "Figma/crop_locked.png";
+        String iconPath = option.isAvailable() ? "Figma/button/plant.png" : "Figma/button/disabled.png";
         Image roundIcon = new Image(new Texture(Gdx.files.internal(iconPath)));
         float roundScale = 0.5f;
         roundIcon.setSize(roundIcon.getWidth() * roundScale, roundIcon.getHeight() * roundScale);
@@ -345,11 +348,35 @@ public class Field extends ABuilding {
                 rowBg.getY() + (rowBg.getHeight() - roundIcon.getHeight()) / 2f);
         uiRoot.addActor(roundIcon);
 
+        // --- icône de la ressource dynamique ---
+        String resourceName = option.getResultType().name().toLowerCase();
+        String resIconPath = "Figma/icon/" + resourceName + "_icon.png";
+
+        if (Gdx.files.internal(resIconPath).exists()) {
+            Image resIcon = new Image(new Texture(Gdx.files.internal(resIconPath)));
+            resIcon.setTouchable(Touchable.disabled);
+            uiRoot.addActor(resIcon);
+
+            float targetSize = 37f;
+            float maxSide = Math.max(resIcon.getWidth(), resIcon.getHeight());
+            float scale = targetSize / maxSide;
+
+            resIcon.setSize(resIcon.getWidth() * scale, resIcon.getHeight() * scale);
+
+            resIcon.setPosition(
+                    roundIcon.getX() + (roundIcon.getWidth() - resIcon.getWidth()) / 2f,
+                    roundIcon.getY() + (roundIcon.getHeight() - resIcon.getHeight()) / 2f);
+            uiRoot.addActor(resIcon);
+        } else {
+            Gdx.app.log("WARN", "Icône manquante : " + resIconPath);
+        }
+
         // clic sur le rond = on plante cette option si disponible
         if (option.isAvailable()) {
             roundIcon.addListener(new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
+                    Gdx.app.log("CropClick", "Clicked on: " + option.getDisplayName());
                     plantCrop(option);
                 }
             });
@@ -365,12 +392,12 @@ public class Field extends ABuilding {
         upgradeBg.setSize(upgradeBg.getWidth() * btnScale, upgradeBg.getHeight() * btnScale);
 
         float btnY = 40f;
-        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f;
-        upgradeBg.setPosition(btnX - 30, btnY);
+        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f + 5;
+        upgradeBg.setPosition(btnX, btnY);
         uiRoot.addActor(upgradeBg);
 
         upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
-        upgradeLabel.setPosition(btnX + 30, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
+        upgradeLabel.setPosition(btnX + 50, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
         uiRoot.addActor(upgradeLabel);
 
         Image coinIconLocal = new Image(coinTex);
@@ -396,7 +423,6 @@ public class Field extends ABuilding {
     }
 
     private void plantCrop(PlantingOption option) {
-        System.out.println("Plantation : " + option.getResultType());
         // Exemple :
         // consumeWater(option.getWaterCost());
         // consumeSeeds(option.getSeedType(), option.getSeedCost());
