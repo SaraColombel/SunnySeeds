@@ -36,7 +36,7 @@ public class Field extends ABuilding {
     private static final int MAX_WATER = 100;
     private static final float DRY_TIME = 5.0f;
 
-    public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel, FieldState state,
+    public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel,
             FarmHouse farmhouse) {
         super("Field", tileX, tileY, tileWidth, tileHeight, maxLevel, 100);
         this.currentPlant = null;
@@ -44,7 +44,7 @@ public class Field extends ABuilding {
         this.growthProgress = 0.0;
         this.waterLevel = 0;
         this.isPlanted = false;
-        this.state = state;
+        this.state = FieldState.DRY;
         this.farmHouse = farmhouse;
     }
 
@@ -82,7 +82,7 @@ public class Field extends ABuilding {
         waterLevel = MAX_WATER;
         state = FieldState.WET;
         waterTimer = 0f;
-
+        refreshWaterLabel();
         return waterNeeded;
     }
 
@@ -162,6 +162,9 @@ public class Field extends ABuilding {
 
     private List<PlantingOption> plantingOptions;
     private final FarmHouse farmHouse;
+
+    // Water
+    int waterCost = MAX_WATER - waterLevel;
     // pour les icônes
     private Texture waterTex, seedTex, coinTex, cropBgTex;
     private static final float SMALL_ICON_HEIGHT = 24f;
@@ -281,12 +284,16 @@ public class Field extends ABuilding {
         waterIcon.setPosition(centerX - 45, waterY + 29);
         uiRoot.addActor(waterIcon);
 
-        // ici tu peux remplacer 60 et 100 par field.getCurrentWater(),
-        // field.getMaxWater()
-        String waterText = "60/100";
+        String waterText = waterLevel + "/" + MAX_WATER;
         waterLabel = new Label(waterText, new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
         waterLabel.setPosition(centerX - 20, waterY + 25);
         uiRoot.addActor(waterLabel);
+    }
+
+    private void refreshWaterLabel() {
+        if (waterLabel != null) {
+            waterLabel.setText(waterLevel + "/" + MAX_WATER);
+        }
     }
 
     // 5. Ajout du content en fonction du state du champ
@@ -515,7 +522,7 @@ public class Field extends ABuilding {
         uiRoot.addActor(waterIconLocal);
 
         Label waterCostLabel = new Label(
-                "100",
+                waterCost + "",
                 new Label.LabelStyle(mediumFont, Color.valueOf("30475A")));
         waterCostLabel.pack();
         waterCostLabel.setPosition(
