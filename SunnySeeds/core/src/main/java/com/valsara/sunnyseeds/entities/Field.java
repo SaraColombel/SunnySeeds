@@ -33,7 +33,7 @@ public class Field extends ABuilding {
     private static final int MAX_WATER = 100;
     private static final float DRY_TIME = 5.0f;
 
-    public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel) {
+    public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel, FarmHouse farmhouse) {
         super("Field", tileX, tileY, tileWidth, tileHeight, maxLevel, 100);
         this.currentPlant = null;
         this.waterTimer = 0f;
@@ -41,6 +41,7 @@ public class Field extends ABuilding {
         this.waterLevel = 0;
         this.isPlanted = false;
         this.state = FieldState.DRY;
+        this.farmHouse = farmhouse;
     }
 
     // --------- Gestion plantation ---------
@@ -156,9 +157,9 @@ public class Field extends ABuilding {
     private BitmapFont bigFont, mediumBigFont, mediumFont, smallFont;
 
     private List<PlantingOption> plantingOptions;
-
+    private final FarmHouse farmHouse;
     // pour les icônes
-    private Texture waterTex, wheatTex, seedTex, coinTex, cropBgTex;
+    private Texture waterTex, seedTex, coinTex, cropBgTex;
     private static final float SMALL_ICON_HEIGHT = 24f;
     private Image waterIcon;
 
@@ -169,7 +170,7 @@ public class Field extends ABuilding {
         createLayout();
         addTitles();
         addWaterStatus();
-        addCropRows();
+        addCropRows(farmHouse);
         addUpgradeButton();
 
         uiStage.addActor(uiRoot);
@@ -223,7 +224,6 @@ public class Field extends ABuilding {
 
         // textures communes
         waterTex = new Texture(Gdx.files.internal("Figma/water.png"));
-        wheatTex = new Texture(Gdx.files.internal("Figma/icon/wheat_icon.png"));
         seedTex = new Texture(Gdx.files.internal("Figma/seed.png"));
         coinTex = new Texture(Gdx.files.internal("Figma/coin.png"));
         cropBgTex = new Texture(Gdx.files.internal("Figma/field_row.png"));
@@ -270,12 +270,22 @@ public class Field extends ABuilding {
     }
 
     // 5. Lignes de cultures
-    private void addCropRows() {
+    private void addCropRows(FarmHouse farmhouse) {
         float firstRowY = background.getHeight() / 2f - 40;
         float rowSpacing = 100f;
 
+        int level = farmhouse.getLevel();
+
         for (int i = 0; i < plantingOptions.size(); i++) {
             PlantingOption option = plantingOptions.get(i);
+
+            boolean unlocked = switch (option.getResultType()) {
+                case WHEAT -> true;
+                case CARROT -> level >= 2;
+                default -> level >= 3;
+            };
+
+            option.setAvailable(unlocked);
             addCropRow(option, firstRowY - i * rowSpacing);
         }
     }

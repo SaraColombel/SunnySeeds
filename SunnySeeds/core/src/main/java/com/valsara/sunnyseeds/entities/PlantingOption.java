@@ -6,7 +6,7 @@ public class PlantingOption {
     private final int waterCost;
     private final int seedCost;
     private final int moneyCost;
-    private final boolean available;
+    private boolean available;
 
     public PlantingOption(ResourceType seedType, ResourceType resultType,
             int waterCost, int seedCost, int moneyCost, boolean available) {
@@ -40,6 +40,10 @@ public class PlantingOption {
 
     public boolean isAvailable() {
         return available;
+    }
+
+    public void setAvailable(boolean available) {
+        this.available = available;
     }
 
     public String getDisplayName() {
