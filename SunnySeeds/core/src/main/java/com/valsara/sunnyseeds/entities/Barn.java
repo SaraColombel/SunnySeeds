@@ -7,20 +7,28 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 
 public class Barn extends ABuilding {
     private final Map<ResourceType, Integer> storedResources;
-    private final int maxCapacity;
-    private int currentLoad;
+    private final Map<ResourceType, Integer> maxCapacities;
 
     public Barn(int tileX, int tileY, int tileWidth, int tileHeight, int maxCapacity, int maxLevel) {
         super("Barn", tileX, tileY, tileWidth, tileHeight, maxLevel, 150);
-        this.maxCapacity = maxCapacity;
-        this.currentLoad = 0;
         this.storedResources = new EnumMap<>(ResourceType.class);
-        initStorage();
+        this.maxCapacities = new EnumMap<>(ResourceType.class);
+        initStorage(maxCapacity);
     }
 
-    private void initStorage() {
+    private void initStorage(int baseMaxCapacity) {
         for (ResourceType type : ResourceType.values()) {
             storedResources.put(type, 0);
+
+            int maxForType = switch (type) {
+                case WATER -> baseMaxCapacity;
+                case WHEAT -> baseMaxCapacity * 2;
+                case CARROT -> baseMaxCapacity * 2;
+                case MONEY -> 999999;
+                default -> baseMaxCapacity;
+            };
+
+            maxCapacities.put(type, maxForType);
         }
     }
 
@@ -31,8 +39,14 @@ public class Barn extends ABuilding {
     public boolean canStore(ResourceStack stack) {
         if (stack == null || stack.isEmpty())
             return false;
+
+        ResourceType type = stack.getType();
         int amount = stack.getAmount();
-        return currentLoad + amount <= maxCapacity;
+
+        int current = getQuantity(type);
+        int max = getMaxCapacity(type);
+
+        return current + amount <= max;
     }
 
     public void store(ResourceStack stack) {
@@ -48,7 +62,6 @@ public class Barn extends ABuilding {
         ResourceType type = stack.getType();
         int current = getQuantity(type);
         storedResources.put(type, current + amount);
-        currentLoad += amount;
     }
 
     public void remove(ResourceType type, int amount) {
@@ -59,20 +72,15 @@ public class Barn extends ABuilding {
         int removed = Math.min(current, amount);
 
         storedResources.put(type, current - removed);
-        currentLoad -= removed;
     }
 
     // Infos générales
-    public int getMaxCapacity() {
-        return maxCapacity;
+    public int getMaxCapacity(ResourceType type) {
+        return maxCapacities.getOrDefault(type, 0);
     }
 
-    public int getCurrentLoad() {
-        return currentLoad;
-    }
-
-    public boolean isFull() {
-        return currentLoad >= maxCapacity;
+    public boolean isFull(ResourceType type) {
+        return getQuantity(type) >= getMaxCapacity(type);
     }
 
     // --------- IInspectable (hérité de ABuilding) ---------
