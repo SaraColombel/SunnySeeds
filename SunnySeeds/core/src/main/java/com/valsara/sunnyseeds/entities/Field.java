@@ -40,7 +40,7 @@ public class Field extends ABuilding {
     private FieldState state;
 
     private static final int MAX_WATER = 100;
-    private static final float DRY_TIME = 300.0f;
+    private static final float SECONDS_PER_GAME_HOUR = 60f; // scale 1 in-game hour to 1 real minute
 
     public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel,
             FarmHouse farmhouse) {
@@ -117,12 +117,9 @@ public class Field extends ABuilding {
     public void updateGrowth(float delta) {
         if (state == FieldState.WET) {
             float drainRate = 0f;
-            if (DRY_TIME > 0f) {
-                drainRate += MAX_WATER / DRY_TIME;
-            }
             if (cultivationState == CultivationState.PLANTED && currentPlant != null) {
                 float consumptionPerHour = Math.max(0f, currentPlant.getWaterConsumptionPerHour());
-                drainRate += consumptionPerHour / 3600f;
+                drainRate = consumptionPerHour / SECONDS_PER_GAME_HOUR;
             }
             drainWater(drainRate, delta);
         }
