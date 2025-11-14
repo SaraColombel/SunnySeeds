@@ -110,13 +110,16 @@ public class GameScreen implements Screen {
 
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 10f, 8f, 1,
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 10f, 8f,
+                1,
                 1, 0.0f);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f, 1,
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f,
+                1,
                 1, 0.6f);
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 2f, 2f, 1,
                 1, 1.2f);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 22f, 13f, 1,
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 22f, 13f,
+                1,
                 1, 1.8f);
 
         batch.end();
@@ -239,7 +242,7 @@ public class GameScreen implements Screen {
         if (plant == null) {
             return;
         }
-        if (plant.getProduceType() != ResourceType.WHEAT) {
+        if (plant.getName() != ResourceType.WHEAT.getDisplayName()) {
             return;
         }
 

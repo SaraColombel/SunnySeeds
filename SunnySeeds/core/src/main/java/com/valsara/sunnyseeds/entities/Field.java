@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
 
 import java.util.*;
+import java.util.function.Supplier;
 
 import com.badlogic.gdx.scenes.scene2d.Group;
 
@@ -22,16 +23,20 @@ public class Field extends ABuilding {
 
     public enum FieldState {
         DRY,
-        WET,
+        WET
+    }
+
+    public enum CultivationState {
         FALLOW,
-        PLANTED
+        PLANTED,
+        EMPTY
     }
 
     private Plant currentPlant;
-    private float waterTimer;
+    private float waterConsumptionBuffer;
     private double growthProgress;
     private int waterLevel;
-    private boolean isPlanted;
+    private CultivationState cultivationState;
     private FieldState state;
 
     private static final int MAX_WATER = 100;
@@ -41,10 +46,10 @@ public class Field extends ABuilding {
             FarmHouse farmhouse) {
         super("Field", tileX, tileY, tileWidth, tileHeight, maxLevel, 100);
         this.currentPlant = null;
-        this.waterTimer = 0f;
+        this.waterConsumptionBuffer = 0f;
         this.growthProgress = 0.0;
         this.waterLevel = 0;
-        this.isPlanted = false;
+        this.cultivationState = CultivationState.EMPTY;
         this.state = FieldState.DRY;
         this.farmHouse = farmhouse;
     }
@@ -53,7 +58,7 @@ public class Field extends ABuilding {
 
     public boolean canPlant(Plant plant) {
         return plant != null
-                && !isPlanted
+                && cultivationState == CultivationState.EMPTY
                 && state == FieldState.WET
                 && waterLevel > 0;
     }
@@ -63,18 +68,14 @@ public class Field extends ABuilding {
             return;
         }
         this.currentPlant = plant;
-        this.isPlanted = true;
-        this.waterTimer = 0f;
+        this.waterConsumptionBuffer = 0f;
         this.growthProgress = 0.0;
+        this.cultivationState = CultivationState.PLANTED;
     }
 
     // --------- Arrosage ---------
 
     public int water() {
-        if (state == FieldState.FALLOW) {
-            return 0;
-        }
-
         int waterNeeded = MAX_WATER - waterLevel;
         if (waterNeeded <= 0) {
             return 0;
@@ -82,23 +83,50 @@ public class Field extends ABuilding {
 
         waterLevel = MAX_WATER;
         state = FieldState.WET;
-        waterTimer = 0f;
+        waterConsumptionBuffer = 0f;
         refreshWaterLabel();
+        refreshWaterButtonCost();
         return waterNeeded;
+    }
+
+    private void drainWater(float drainPerSecond, float delta) {
+        if (drainPerSecond <= 0f || waterLevel <= 0) {
+            return;
+        }
+
+        float waterToConsume = drainPerSecond * delta + waterConsumptionBuffer;
+        int units = (int) waterToConsume;
+        waterConsumptionBuffer = waterToConsume - units;
+
+        if (units > 0) {
+            waterLevel = Math.max(0, waterLevel - units);
+            refreshWaterLabel();
+            refreshWaterButtonCost();
+        }
+
+        if (waterLevel <= 0) {
+            waterLevel = 0;
+            state = FieldState.DRY;
+            waterConsumptionBuffer = 0f;
+            refreshWaterButtonCost();
+        }
     }
 
     // --------- Croissance ---------
 
     public void updateGrowth(float delta) {
         if (state == FieldState.WET) {
-            waterTimer += delta;
-            if (waterTimer >= DRY_TIME) {
-                waterTimer = 0f;
-                waterLevel = 0;
-                state = FieldState.DRY;
+            float drainRate = 0f;
+            if (DRY_TIME > 0f) {
+                drainRate += MAX_WATER / DRY_TIME;
             }
+            if (cultivationState == CultivationState.PLANTED && currentPlant != null) {
+                float consumptionPerHour = Math.max(0f, currentPlant.getWaterConsumptionPerHour());
+                drainRate += consumptionPerHour / 3600f;
+            }
+            drainWater(drainRate, delta);
         }
-        if (!isPlanted || currentPlant == null) {
+        if (cultivationState != CultivationState.PLANTED || currentPlant == null) {
             return;
         }
         if (state == FieldState.WET && waterLevel > 0) {
@@ -108,7 +136,9 @@ public class Field extends ABuilding {
     }
 
     public boolean canHarvest() {
-        return isPlanted && currentPlant != null && currentPlant.isMature();
+        return cultivationState == CultivationState.PLANTED
+                && currentPlant != null
+                && currentPlant.isMature();
     }
 
     public ResourceStack harvest() {
@@ -123,7 +153,7 @@ public class Field extends ABuilding {
 
         // On vide le champ
         currentPlant = null;
-        isPlanted = false;
+        cultivationState = CultivationState.EMPTY;
         growthProgress = 0.0;
 
         return harvestStack;
@@ -132,7 +162,7 @@ public class Field extends ABuilding {
     // --------- Getters utiles ---------
 
     public boolean isPlanted() {
-        return isPlanted;
+        return cultivationState == CultivationState.PLANTED;
     }
 
     public boolean isThirsty() {
@@ -151,6 +181,10 @@ public class Field extends ABuilding {
         return state;
     }
 
+    public CultivationState getCultivationState() {
+        return cultivationState;
+    }
+
     public int getWaterLevel() {
         return waterLevel;
     }
@@ -161,22 +195,23 @@ public class Field extends ABuilding {
     private Label uiTitle, stateLabel, levelLabel, waterLabel, upgradeLabel, priceLabel;
     private BitmapFont blackFont, extraBoldFont, boldFont, mediumFont, smallFont;
 
-    private List<PlantingOption> plantingOptions;
+    private List<Supplier<Plant>> plantSuppliers;
     private final FarmHouse farmHouse;
     private GameState gameState;
     private int col;
     private int row;
+    private String stateText;
 
-    // Water
-    int waterCost = MAX_WATER - waterLevel;
     // pour les icônes
     private Texture waterTex, seedTex, coinTex, cropBgTex;
     private static final float SMALL_ICON_HEIGHT = 24f;
     private Image waterIcon;
+    private Label waterButtonCostLabel;
 
     // Méthode principale
     @Override
     public void renderUI(Stage uiStage) {
+        waterButtonCostLabel = null;
         initFonts();
         createLayout(uiStage);
         addTitles();
@@ -246,9 +281,9 @@ public class Field extends ABuilding {
         cropBgTex = new Texture(Gdx.files.internal("Figma/field_row.png"));
 
         // Différentes graines
-        plantingOptions = new ArrayList<>();
-        plantingOptions.add(new PlantingOption(ResourceType.WHEAT_SEED, ResourceType.WHEAT, 40, 01, 10, true));
-        plantingOptions.add(new PlantingOption(ResourceType.CARROT_SEED, ResourceType.CARROT, 60, 01, 15, true));
+        plantSuppliers = new ArrayList<>();
+        plantSuppliers.add(Wheat::new);
+        plantSuppliers.add(Carrot::new);
 
     }
 
@@ -259,13 +294,15 @@ public class Field extends ABuilding {
         centerLabelHorizontally(uiTitle, background.getHeight() - 55);
         uiRoot.addActor(uiTitle);
 
-        String stateText = switch (state) {
-            case DRY -> "Sec";
-            case WET -> "Humide";
-            case FALLOW -> "En friche";
-            case PLANTED -> "Planté";
-        };
-
+        String moistureText = state == FieldState.WET ? "Humide" : "Sec";
+        String cultivationText = cultivationState == CultivationState.PLANTED
+                ? (currentPlant != null ? currentPlant.getName() : "Planté")
+                : "En friche";
+        if (state == FieldState.WET && cultivationState == CultivationState.PLANTED) {
+            stateText = cultivationText;
+        } else {
+            stateText = moistureText;
+        }
         stateLabel = new Label(stateText, new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
         stateLabel.setAlignment(Align.center);
         centerLabelHorizontally(stateLabel, background.getHeight() - 120);
@@ -300,13 +337,25 @@ public class Field extends ABuilding {
         }
     }
 
+    private void refreshWaterButtonCost() {
+        if (waterButtonCostLabel != null) {
+            int waterCost = Math.max(0, MAX_WATER - waterLevel);
+            waterButtonCostLabel.setText(String.valueOf(waterCost));
+            waterButtonCostLabel.pack();
+        }
+    }
+
     // 5. Ajout du content en fonction du state du champ
     private void addStateSpecificContent(Stage uiStage) {
-        switch (state) {
-            case DRY -> buildDryUI(uiStage);
-            case WET -> buildWetUI(farmHouse);
-            case FALLOW -> System.err.println("Fallow");
-            case PLANTED -> System.err.println("Planted");
+        if (cultivationState == CultivationState.PLANTED) {
+            buildPlantedUI(uiStage);
+            return;
+        }
+
+        if (state == FieldState.WET) {
+            buildWetUI(farmHouse, uiStage);
+        } else {
+            buildDryUI(uiStage);
         }
     }
 
@@ -373,23 +422,18 @@ public class Field extends ABuilding {
 
     // CONTENT STATE ALL FIELDS
     // Content WET Field
-    private void buildWetUI(FarmHouse farmhouse) {
+    private void buildWetUI(FarmHouse farmhouse, Stage uiStage) {
         float firstRowY = background.getHeight() / 2f - 40;
         float rowSpacing = 100f;
 
         int level = farmhouse.getLevel();
 
-        for (int i = 0; i < plantingOptions.size(); i++) {
-            PlantingOption option = plantingOptions.get(i);
+        for (int i = 0; i < plantSuppliers.size(); i++) {
+            Supplier<Plant> supplier = plantSuppliers.get(i);
+            Plant template = supplier.get();
 
-            boolean unlocked = switch (option.getResultType()) {
-                case WHEAT -> true;
-                case CARROT -> level >= 2;
-                default -> level >= 3;
-            };
-
-            option.setAvailable(unlocked);
-            addCropRow(option, firstRowY - i * rowSpacing);
+            boolean unlocked = !(template instanceof Carrot) || level >= 2;
+            addCropRow(template, supplier, firstRowY - i * rowSpacing, uiStage, unlocked);
         }
     }
 
@@ -400,7 +444,7 @@ public class Field extends ABuilding {
     }
 
     // Crée une ligne de culture (nom + coûts + icône rond à droite)
-    private void addCropRow(PlantingOption option, float y) {
+    private void addCropRow(Plant template, Supplier<Plant> supplier, float y, Stage uiStage, boolean unlocked) {
 
         // fond jaune arrondi
         Image rowBg = new Image(cropBgTex);
@@ -413,7 +457,7 @@ public class Field extends ABuilding {
         Label.LabelStyle nameStyle = new Label.LabelStyle(mediumFont, Color.valueOf("5A4630"));
         // nameStyle.font.getData().setScale(0.8f);
 
-        Label nameLabel = new Label(option.getDisplayName(), nameStyle);
+        Label nameLabel = new Label(template.getName(), nameStyle);
         nameLabel.setPosition(rowBg.getX() + 20, rowBg.getY() + rowBg.getHeight() - 45);
         uiRoot.addActor(nameLabel);
 
@@ -422,12 +466,12 @@ public class Field extends ABuilding {
 
         // eau
         Image water = createSmallIcon(waterTex);
-        water.setPosition(x, iconY);
+        water.setPosition(x - 3, iconY);
         uiRoot.addActor(water);
 
-        Label waterCostLabel = new Label(String.valueOf(option.getWaterCost()),
+        Label waterCostLabel = new Label(String.valueOf(template.getPlantingWaterCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
-        waterCostLabel.setPosition(water.getX() + water.getWidth() + 5, iconY - 3);
+        waterCostLabel.setPosition(water.getX() + water.getWidth() + 2, iconY - 3);
         uiRoot.addActor(waterCostLabel);
 
         // graines
@@ -435,7 +479,7 @@ public class Field extends ABuilding {
         seed.setPosition(waterCostLabel.getX() + 45, iconY);
         uiRoot.addActor(seed);
 
-        Label seedLabel = new Label(String.valueOf(option.getSeedCost()),
+        Label seedLabel = new Label(String.valueOf(template.getPlantingSeedCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
         seedLabel.setPosition(seed.getX() + seed.getWidth() + 5, iconY - 3);
         uiRoot.addActor(seedLabel);
@@ -445,13 +489,13 @@ public class Field extends ABuilding {
         coin.setPosition(seedLabel.getX() + 40, iconY);
         uiRoot.addActor(coin);
 
-        Label moneyLabel = new Label(String.valueOf(option.getMoneyCost()),
+        Label moneyLabel = new Label(String.valueOf(template.getPlantingMoneyCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
         moneyLabel.setPosition(coin.getX() + coin.getWidth() + 5, iconY - 3);
         uiRoot.addActor(moneyLabel);
 
         // icône rond à droite (dispo / grisée)
-        String iconPath = option.isAvailable() ? "Figma/button/plant.png" : "Figma/button/disabled.png";
+        String iconPath = unlocked ? "Figma/button/plant.png" : "Figma/button/disabled.png";
         Image roundIcon = new Image(new Texture(Gdx.files.internal(iconPath)));
         float roundScale = 0.5f;
         roundIcon.setSize(roundIcon.getWidth() * roundScale, roundIcon.getHeight() * roundScale);
@@ -460,7 +504,7 @@ public class Field extends ABuilding {
         uiRoot.addActor(roundIcon);
 
         // --- icône de la ressource dynamique ---
-        String resourceName = option.getResultType().name().toLowerCase();
+        String resourceName = template.getProduceType().name().toLowerCase();
         String resIconPath = "Figma/icon/" + resourceName + "_icon.png";
 
         if (Gdx.files.internal(resIconPath).exists()) {
@@ -483,44 +527,35 @@ public class Field extends ABuilding {
         }
 
         // clic sur le rond = on plante cette option si disponible
-        if (option.isAvailable()) {
+        if (unlocked) {
             roundIcon.addListener(new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
-                    Gdx.app.log("CropClick", "Clicked on: " + option.getDisplayName());
-                    plantCrop(option);
+                    Gdx.app.log("CropClick", "Clicked on: " + template.getName());
+                    plantCrop(supplier, uiStage);
                 }
             });
         }
     }
 
-    private void plantCrop(PlantingOption option) {
+    private void plantCrop(Supplier<Plant> supplier, Stage uiStage) {
         if (gameState == null) {
             Gdx.app.error("Field", "GameState manquant pour planter.");
             return;
         }
 
-        Plant plant = createPlantForOption(option);
-        if (plant == null) {
-            Gdx.app.log("Field", "Aucune configuration pour " + option.getResultType());
-            return;
-        }
+        Plant plant = supplier.get();
 
         if (!canPlant(plant)) {
-            Gdx.app.log("Field", "Conditions non réunies pour planter " + option.getDisplayName());
+            Gdx.app.log("Field", "Conditions non réunies pour planter " + plant.getName());
             return;
         }
 
         gameState.plantOnField(col, row, plant);
-        Gdx.app.log("Field", "Plantation de " + option.getDisplayName() + " démarrée.");
-    }
+        Gdx.app.log("Field", "Plantation de " + plant.getName() + " démarrée.");
 
-    private Plant createPlantForOption(PlantingOption option) {
-        return switch (option.getResultType()) {
-            case WHEAT -> new Plant(option.getDisplayName(), 30f, 6, ResourceType.WHEAT);
-            case CARROT -> new Plant(option.getDisplayName(), 35f, 8, ResourceType.CARROT);
-            default -> null;
-        };
+        uiStage.clear();
+        Field.this.renderUI(uiStage);
     }
 
     // Content DRY Field
@@ -567,8 +602,9 @@ public class Field extends ABuilding {
         waterIconLocal.setTouchable(Touchable.disabled);
         uiRoot.addActor(waterIconLocal);
 
+        int waterCost = MAX_WATER - waterLevel;
         Label waterCostLabel = new Label(
-                waterCost + "",
+                String.valueOf(waterCost),
                 new Label.LabelStyle(mediumFont, Color.valueOf("30475A")));
         waterCostLabel.pack();
         waterCostLabel.setPosition(
@@ -576,6 +612,7 @@ public class Field extends ABuilding {
                 btnY + (arroserBg.getHeight() - waterCostLabel.getHeight()) / 2f);
         waterCostLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(waterCostLabel);
+        waterButtonCostLabel = waterCostLabel;
 
         // Clic sur le bouton "Arroser"
         arroserBg.addListener(new ClickListener() {
@@ -588,6 +625,135 @@ public class Field extends ABuilding {
                     Gdx.app.log("Field", "⚠️ gameState non défini !");
                 }
 
+                uiStage.clear();
+                Field.this.renderUI(uiStage);
+            }
+        });
+    }
+
+    // Content PLANTED Field
+    private void buildPlantedUI(Stage uiStage) {
+        float centerX = background.getWidth() / 2f;
+
+        // --- Bloc "État" ---
+        Label etatTitle = new Label(
+                "État :",
+                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
+        etatTitle.setAlignment(Align.center);
+        centerLabelHorizontally(etatTitle, background.getHeight() / 2f + 80);
+        uiRoot.addActor(etatTitle);
+
+        String etatText;
+        if (canHarvest()) {
+            etatText = "Prêt à être récolté";
+        } else if (isThirsty()) {
+            etatText = "A besoin d’eau";
+        } else {
+            etatText = "En croissance";
+        }
+
+        Label etatValue = new Label(
+                etatText,
+                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        etatValue.setAlignment(Align.center);
+        centerLabelHorizontally(etatValue, etatTitle.getY() - 30);
+        uiRoot.addActor(etatValue);
+
+        // --- Bloc "Consommation en eau" ---
+        Label consTitle = new Label(
+                "Consommation en eau :",
+                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
+        consTitle.setAlignment(Align.center);
+        centerLabelHorizontally(consTitle, etatValue.getY() - 50);
+        uiRoot.addActor(consTitle);
+
+        float consRowY = consTitle.getY() - 35;
+
+        int waterPerMin = (currentPlant != null)
+                ? currentPlant.getWaterConsumptionPerHour()
+                : 0;
+
+        Image waterIconLocal = createSmallIcon(waterTex);
+        waterIconLocal.setPosition(centerX - 45, consRowY + 12);
+        uiRoot.addActor(waterIconLocal);
+
+        Label consValue = new Label(
+                waterPerMin + "/heure",
+                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+        consValue.setPosition(
+                waterIconLocal.getX() + waterIconLocal.getWidth() + 7,
+                consRowY + 8);
+        uiRoot.addActor(consValue);
+
+        // --- Bouton croix rouge au centre ---
+        Texture cancelTex = new Texture(Gdx.files.internal("Figma/button/cancel.png")); // mets le bon path
+        Image cancelBg = new Image(cancelTex);
+        float cancelScale = 0.7f;
+        cancelBg.setSize(cancelBg.getWidth() * cancelScale, cancelBg.getHeight() * cancelScale);
+        cancelBg.setPosition(centerX - cancelBg.getWidth() / 2f, consRowY - 85);
+        uiRoot.addActor(cancelBg);
+
+        cancelBg.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // Annuler la plantation
+                currentPlant = null;
+                cultivationState = CultivationState.EMPTY;
+                growthProgress = 0.0;
+
+                uiStage.clear();
+                Field.this.renderUI(uiStage);
+            }
+        });
+
+        // --- Bouton "Arroser" comme sur le mock ---
+        Texture arroserTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
+        Image arroserBg = new Image(arroserTex);
+
+        float btnScale = 0.7f;
+        arroserBg.setSize(arroserBg.getWidth() * btnScale, arroserBg.getHeight() * btnScale);
+
+        float btnY = cancelBg.getY() - 80;
+        float btnX = centerX - arroserBg.getWidth() / 2f;
+        arroserBg.setPosition(btnX, btnY);
+        uiRoot.addActor(arroserBg);
+
+        Label arroserLabel = new Label(
+                "Arroser",
+                new Label.LabelStyle(boldFont, Color.valueOf("30475A")));
+        arroserLabel.pack();
+        arroserLabel.setPosition(
+                btnX + 65,
+                btnY + (arroserBg.getHeight() - arroserLabel.getHeight()) / 2f);
+        arroserLabel.setTouchable(Touchable.disabled);
+        uiRoot.addActor(arroserLabel);
+
+        int refillCost = MAX_WATER - waterLevel;
+
+        Image waterIconBtn = createSmallIcon(waterTex);
+        waterIconBtn.setPosition(
+                arroserLabel.getX() + arroserLabel.getWidth() + 20,
+                btnY + (arroserBg.getHeight() - waterIconBtn.getHeight()) / 2f);
+        waterIconBtn.setTouchable(Touchable.disabled);
+        uiRoot.addActor(waterIconBtn);
+
+        Label waterCostLabel = new Label(
+                String.valueOf(refillCost),
+                new Label.LabelStyle(mediumFont, Color.valueOf("30475A")));
+        waterCostLabel.pack();
+        waterCostLabel.setPosition(
+                waterIconBtn.getX() + waterIconBtn.getWidth() + 10,
+                btnY + (arroserBg.getHeight() - waterCostLabel.getHeight()) / 2f);
+        waterCostLabel.setTouchable(Touchable.disabled);
+        uiRoot.addActor(waterCostLabel);
+        waterButtonCostLabel = waterCostLabel;
+
+        arroserBg.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (gameState != null) {
+                    gameState.waterField(col, row);
+                }
                 uiStage.clear();
                 Field.this.renderUI(uiStage);
             }

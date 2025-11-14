@@ -14,15 +14,32 @@ public class Plant {
     private final ResourceType produceType;
     private float elapsedTime;
     private PlantState state;
+    private final int waterConsumptionPerHour;
+    private final ResourceType seedType;
+    private final int plantingWaterCost;
+    private final int plantingSeedCost;
+    private final int plantingMoneyCost;
 
-    public Plant(String name, float growthTime, int yieldAmount, ResourceType produceType) {
+    public Plant(String name,
+            float growthTime,
+            int yieldAmount,
+            ResourceType produceType,
+            int waterConsumptionPerHour,
+            ResourceType seedType,
+            int plantingWaterCost,
+            int plantingSeedCost,
+            int plantingMoneyCost) {
         this.name = name;
         this.growthTime = growthTime;
         this.yieldAmount = yieldAmount;
         this.produceType = produceType;
         this.elapsedTime = 0;
         this.state = PlantState.PLANTED;
-
+        this.waterConsumptionPerHour = waterConsumptionPerHour;
+        this.seedType = seedType;
+        this.plantingWaterCost = plantingWaterCost;
+        this.plantingSeedCost = plantingSeedCost;
+        this.plantingMoneyCost = plantingMoneyCost;
     }
 
     public String getName() {
@@ -39,6 +56,26 @@ public class Plant {
 
     public PlantState getStage() {
         return state;
+    }
+
+    public int getWaterConsumptionPerHour() {
+        return waterConsumptionPerHour;
+    }
+
+    public ResourceType getSeedType() {
+        return seedType;
+    }
+
+    public int getPlantingWaterCost() {
+        return plantingWaterCost;
+    }
+
+    public int getPlantingSeedCost() {
+        return plantingSeedCost;
+    }
+
+    public int getPlantingMoneyCost() {
+        return plantingMoneyCost;
     }
 
     /**
