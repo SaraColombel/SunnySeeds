@@ -4,14 +4,23 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 
 public class FarmHouse extends ABuilding {
     private Map<ResourceType, Integer> buyPrices;
     private Map<ResourceType, Integer> sellPrices;
 
     public FarmHouse(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel) {
-        super("Farm House", tileX, tileY, tileWidth, tileHeight, maxLevel);
+        super("Farm House", tileX, tileY, tileWidth, tileHeight, maxLevel, 350);
         this.buyPrices = new EnumMap<>(ResourceType.class);
         this.sellPrices = new EnumMap<>(ResourceType.class);
         initDefaultPrices();
@@ -20,18 +29,13 @@ public class FarmHouse extends ABuilding {
     private void initDefaultPrices() {
         // Achat
         buyPrices.put(ResourceType.WHEAT_SEED, 10);
-        buyPrices.put(ResourceType.CORN_SEED, 15);
+        buyPrices.put(ResourceType.CARROT_SEED, 15);
         buyPrices.put(ResourceType.WATER, 1);
 
         // Vente
         sellPrices.put(ResourceType.WHEAT, 5);
-        sellPrices.put(ResourceType.CORN, 7);
+        sellPrices.put(ResourceType.CARROT, 7);
         sellPrices.put(ResourceType.FLOUR, 20);
-    }
-
-    @Override
-    public void renderUI(SpriteBatch batch, BitmapFont font) {
-        System.out.println("Opening FarmHouse shop interface");
     }
 
     public int getBuyPrice(ResourceType type) {
@@ -142,4 +146,182 @@ public class FarmHouse extends ABuilding {
         barn.remove(type, amount);
         return getSaleRevenue(type, amount);
     }
+
+    @Override
+    public void onClick() {
+        select();
+        // Ouvrir une fenêtre ou jouer un son ...
+    }
+
+    // Affiche de l'interface
+
+    // Attributs de classe
+    private Group uiRoot;
+    private Image background, house, upgradeBg, coinIcon;
+    private Label uiTitle, title, levelLabel, carrotLabel, millLabel, upgradeLabel, priceLabel;
+    private Image carrotIcon, millIcon;
+    private BitmapFont bigFont, mediumBigFont, mediumFont, smallFont;
+
+    // Méthode principale
+    @Override
+    public void renderUI(Stage uiStage) {
+        initFonts();
+        createLayout();
+        addTitles();
+        addHouse();
+        addResources();
+        addUpgradeButton();
+
+        uiStage.addActor(uiRoot);
+    }
+
+    // SOUS-FONCTIONS
+    // Initialisation des polices d'écritures
+    private void initFonts() {
+        FreeTypeFontGenerator lightGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Light.ttf"));
+        FreeTypeFontGenerator regularGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Regular.ttf"));
+        FreeTypeFontGenerator boldGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Bold.ttf"));
+        FreeTypeFontGenerator extraBoldGen = new FreeTypeFontGenerator(
+                Gdx.files.internal("fonts/Nunito-ExtraBold.ttf"));
+        FreeTypeFontGenerator blackGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Black.ttf"));
+
+        FreeTypeFontGenerator.FreeTypeFontParameter bigParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        bigParam.size = 34;
+        bigFont = blackGen.generateFont(bigParam);
+
+        FreeTypeFontGenerator.FreeTypeFontParameter mediumBigParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        mediumBigParam.size = 32;
+        mediumBigFont = extraBoldGen.generateFont(mediumBigParam);
+
+        FreeTypeFontGenerator.FreeTypeFontParameter mediumParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        mediumParam.size = 26;
+        mediumFont = boldGen.generateFont(mediumParam);
+
+        FreeTypeFontGenerator.FreeTypeFontParameter smallParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        smallParam.size = 20;
+        smallFont = regularGen.generateFont(smallParam);
+
+        lightGen.dispose();
+        regularGen.dispose();
+        boldGen.dispose();
+        extraBoldGen.dispose();
+        blackGen.dispose();
+
+    }
+
+    // Création du background
+    private void createLayout() {
+        uiRoot = new Group();
+
+        background = new Image(new Texture(Gdx.files.internal("Figma/bg.png")));
+        float scale = 0.5f;
+        background.setSize(background.getWidth() * scale, background.getHeight() * scale);
+        uiRoot.addActor(background);
+
+        float panelX = (Gdx.graphics.getWidth() - background.getWidth()) / 2f;
+        float panelY = (Gdx.graphics.getHeight() - background.getHeight()) / 2f;
+        uiRoot.setPosition(panelX, panelY);
+    }
+
+    // Création des titres
+    private void addTitles() {
+        uiTitle = new Label("FarmHouse", new Label.LabelStyle(bigFont, Color.valueOf("5A4630")));
+        uiTitle.setPosition(170, background.getHeight() - 55);
+        uiRoot.addActor(uiTitle);
+
+        title = new Label("Farm's Name", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
+        title.setPosition(160, background.getHeight() - 120);
+        uiRoot.addActor(title);
+
+        levelLabel = new Label("Level " + level + " --> " + (level + 1),
+                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        levelLabel.setPosition(180, background.getHeight() - 170);
+        uiRoot.addActor(levelLabel);
+    }
+
+    // Ajout de l'image farmhouse niveau 2
+    private void addHouse() {
+        house = new Image(new Texture(Gdx.files.internal("Figma/farmhouse2.png")));
+        house.setSize(house.getWidth() * 0.5f, house.getHeight() * 0.5f);
+        house.setPosition(
+                (background.getWidth() - house.getWidth()) / 2f - 30,
+                background.getHeight() / 2f - house.getHeight() / 2f + 15);
+        uiRoot.addActor(house);
+    }
+
+    // Ajout des icones et textes de ressources/bâtiment
+    private void addResources() {
+        // Carotte
+        Texture carrotTex = new Texture(Gdx.files.internal("Figma/icon/carrot_icon.png"));
+        carrotIcon = new Image(carrotTex);
+        float scaleCarrot = 0.5f;
+        carrotIcon.setSize(carrotTex.getWidth() * scaleCarrot, carrotTex.getHeight() * scaleCarrot);
+
+        float resBaseY = house.getY() - 50;
+        float resBaseX = background.getWidth() / 2f - 100;
+        carrotIcon.setPosition(resBaseX, resBaseY);
+        uiRoot.addActor(carrotIcon);
+
+        carrotLabel = new Label("Carottes", new Label.LabelStyle(smallFont, Color.valueOf("5B4B3B")));
+        carrotLabel.setPosition(carrotIcon.getX() + carrotIcon.getWidth() + 10, resBaseY + 5);
+        uiRoot.addActor(carrotLabel);
+
+        // Moulin
+        Texture millTex = new Texture(Gdx.files.internal("Figma/mill.png"));
+        millIcon = new Image(millTex);
+        float scaleMill = 0.5f;
+        millIcon.setSize(millTex.getWidth() * scaleMill, millTex.getHeight() * scaleMill);
+
+        float millY = resBaseY - (millIcon.getHeight());
+        millIcon.setPosition(resBaseX, millY - 5);
+        uiRoot.addActor(millIcon);
+
+        millLabel = new Label("Moulin", new Label.LabelStyle(smallFont, Color.valueOf("5B4B3B")));
+        millLabel.setPosition(millIcon.getX() + millIcon.getWidth() + 10, millY - 5);
+        uiRoot.addActor(millLabel);
+    }
+
+    // Bouton d'upgrade
+    private void addUpgradeButton() {
+        Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
+        upgradeBg = new Image(btnTex);
+
+        float btnScale = 0.8f;
+        upgradeBg.setSize(upgradeBg.getWidth() * btnScale, upgradeBg.getHeight() * btnScale);
+
+        float btnY = 40f;
+        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f;
+        upgradeBg.setPosition(btnX - 30, btnY);
+        uiRoot.addActor(upgradeBg);
+
+        // Texte
+        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
+        upgradeLabel.setPosition(btnX + 30, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
+        uiRoot.addActor(upgradeLabel);
+
+        // Icône pièce
+        Texture coinTex = new Texture(Gdx.files.internal("Figma/icon/coin.png"));
+        coinIcon = new Image(coinTex);
+        float coinScale = 0.35f;
+        coinIcon.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);
+        coinIcon.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 30,
+                btnY + (upgradeBg.getHeight() - coinIcon.getHeight()) / 2f - 1);
+        uiRoot.addActor(coinIcon);
+
+        // Prix
+        priceLabel = new Label(String.valueOf(getUpgradeCost()),
+                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        priceLabel.setPosition(coinIcon.getX() + coinIcon.getWidth() + 10,
+                btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
+        uiRoot.addActor(priceLabel);
+
+        upgradeBg.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                upgrade();
+                priceLabel.setText(String.valueOf(getUpgradeCost()));
+            }
+        });
+    }
+
 }

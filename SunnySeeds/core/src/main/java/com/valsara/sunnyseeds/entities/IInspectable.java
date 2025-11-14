@@ -1,10 +1,9 @@
 package com.valsara.sunnyseeds.entities;
 
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.scenes.scene2d.Stage;
 
 public interface IInspectable {
-    void renderUI(SpriteBatch batch, BitmapFont font);
+    void renderUI(Stage uiStage);
 
     void onClick();
 }

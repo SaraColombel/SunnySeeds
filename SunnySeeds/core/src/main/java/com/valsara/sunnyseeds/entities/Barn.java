@@ -3,13 +3,15 @@ package com.valsara.sunnyseeds.entities;
 import java.util.EnumMap;
 import java.util.Map;
 
+import com.badlogic.gdx.scenes.scene2d.Stage;
+
 public class Barn extends ABuilding {
     private final Map<ResourceType, Integer> storedResources;
     private final int maxCapacity;
     private int currentLoad;
 
     public Barn(int tileX, int tileY, int tileWidth, int tileHeight, int maxCapacity, int maxLevel) {
-        super("Barn", tileX, tileY, tileWidth, tileHeight, maxLevel);
+        super("Barn", tileX, tileY, tileWidth, tileHeight, maxLevel, 150);
         this.maxCapacity = maxCapacity;
         this.currentLoad = 0;
         this.storedResources = new EnumMap<>(ResourceType.class);
@@ -81,8 +83,7 @@ public class Barn extends ABuilding {
     }
 
     @Override
-    public void renderUI(com.badlogic.gdx.graphics.g2d.SpriteBatch batch,
-            com.badlogic.gdx.graphics.g2d.BitmapFont font) {
+    public void renderUI(Stage uiStage) {
         // Future interface
     }
 }
