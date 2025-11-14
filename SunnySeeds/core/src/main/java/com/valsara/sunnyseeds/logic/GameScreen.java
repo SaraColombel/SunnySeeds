@@ -110,6 +110,8 @@ public class GameScreen implements Screen {
                 1, 0.0f);
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f,
                 1,
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f,
+                1,
                 1, 0.6f);
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 2f, 2f, 1,
                 1, 1.2f);
@@ -242,7 +244,7 @@ public class GameScreen implements Screen {
         if (plant == null) {
             return;
         }
-        if (plant.getProduceType() != ResourceType.WHEAT) {
+        if (plant.getName() != ResourceType.WHEAT.getDisplayName()) {
             return;
         }
 

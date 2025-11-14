@@ -66,7 +66,7 @@ public class Well extends ABuilding {
     }
 
     /**
-     * Ne retire pas d'eau si la grange n'a pas la place.
+     * Ne retire que l'eau stockable dans la grange
      * Retourne la quantité réellement stockée dans la grange.
      */
     public int collectWater(Barn barn, int requestedAmount) {
@@ -74,21 +74,26 @@ public class Well extends ABuilding {
             return 0;
         }
 
-        int amount = Math.min(currentWater, requestedAmount);
-        if (amount <= 0)
-            return 0;
+        int maxFromWell = Math.min(currentWater, requestedAmount);
 
-        ResourceStack waterStack = new ResourceStack(ResourceType.WATER, amount);
+        int currentInBarn = barn.getQuantity(ResourceType.WATER);
+        int maxCapacity = barn.getMaxCapacity(ResourceType.WATER);
+        int freeSpace = maxCapacity - currentInBarn;
 
-        // si la grange n'a pas la place, on ne prend rien au puits
-        if (!barn.canStore(waterStack)) {
+        if (freeSpace <= 0) {
             return 0;
         }
 
-        // OK : on retire l'eau du puits et on stocke
-        currentWater -= amount;
-        barn.store(waterStack);
-        return amount;
+        int amountToStore = Math.min(maxFromWell, freeSpace);
+
+        if (amountToStore <= 0) {
+            return 0;
+        }
+
+        currentWater -= amountToStore;
+        barn.store(new ResourceStack(ResourceType.WATER, amountToStore));
+
+        return amountToStore;
     }
 
     /**
@@ -301,18 +306,19 @@ public class Well extends ABuilding {
         stockerBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                ResourceStack waterStack = new ResourceStack(ResourceType.WATER, currentWater);
-                if (gameState.getBarn().canStore(waterStack)) {
-                    gameState.getBarn().store(waterStack);
-                    System.out.println(currentWater + " a été stocké dans la grange.");
-                    currentWater = 0;
+
+                int stored = Well.this.collectWater(gameState.getBarn(), currentWater);
+
+                if (stored > 0) {
+                    System.out.println("Stocké " + stored + " eau dans la grange.");
                 } else {
-                    System.err.println("Il ny a pas assez de place dans la grange.");
+                    System.out.println("Impossible de stocker : grange pleine.");
                 }
 
                 uiStage.clear();
                 Well.this.renderUI(uiStage);
             }
+
         });
     }
 
