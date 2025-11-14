@@ -152,6 +152,14 @@ public class GameState {
         return money;
     }
 
+    public void setTimeScale(float timeScale) {
+        this.timeScale = Math.max(0f, timeScale);
+    }
+
+    public float getTimeScale() {
+        return timeScale;
+    }
+
     public float getGameTime() {
         return gameTime;
     }
