@@ -28,20 +28,27 @@ public class GameState {
     }
 
     private void init() {
-        // Le joueur commence avec 100 pièces
-        money = new ResourceStack(ResourceType.MONEY, 100);
-
         // Création des bâtiments
-        barn = new Barn(20, 11, 7, 4, 200, 3);
+        barn = new Barn(20, 11, 7, 4, 400, 3);
+        barn.store(new ResourceStack(ResourceType.MONEY, 500));
+        barn.store(new ResourceStack(ResourceType.WATER, 200));
+
         farmHouse = new FarmHouse(13, 12, 3, 3, 3);
         well = new Well(16, 15, 2, 2, 100, 2.0, 3);
 
         fields = new Field[FIELD_COLS][FIELD_ROWS];
 
         fields[0][0] = new Field(7, 1, 8, 4, 3, farmHouse); // champ1
+        fields[0][0].setContext(this, 0, 0);
+
         fields[1][0] = new Field(19, 1, 8, 4, 3, farmHouse); // champ2
+        fields[1][0].setContext(this, 1, 0);
+
         fields[0][1] = new Field(7, 6, 8, 4, 3, farmHouse); // champ3
+        fields[0][1].setContext(this, 0, 1);
+
         fields[1][1] = new Field(19, 6, 8, 4, 3, farmHouse); // champ4
+        fields[1][1].setContext(this, 1, 1);
 
         fields[0][1].water();
         fields[1][1].water();
@@ -103,12 +110,29 @@ public class GameState {
      */
     public void waterField(int col, int row) {
         Field field = fields[col][row];
+        Barn barn = getBarn();
 
-        int used = field.water();
-
-        if (used > 0) {
-            barn.remove(ResourceType.WATER, used);
+        int available = barn.getQuantity(ResourceType.WATER);
+        if (available <= 0) {
+            System.out.println("Pas assez d'eau dans la grange !");
+            return;
         }
+
+        int waterNeeded = field.water();
+
+        if (waterNeeded <= 0) {
+            System.out.println("Ce champ n’a pas besoin d’être arrosé !");
+            return;
+        }
+
+        if (waterNeeded > available) {
+            System.out.println("Pas assez d’eau : besoin de " + waterNeeded + ", dispo " + available);
+            return;
+        }
+
+        barn.remove(ResourceType.WATER, waterNeeded);
+        System.out
+                .println("Champ arrosé, -" + waterNeeded + " eau (reste " + barn.getQuantity(ResourceType.WATER) + ")");
     }
 
     /**
@@ -144,6 +168,10 @@ public class GameState {
         return farmHouse;
     }
 
+    public int getFarmLevel() {
+        return farmHouse != null ? farmHouse.getLevel() : 1;
+    }
+
     public Well getWell() {
         return well;
     }
@@ -156,4 +184,9 @@ public class GameState {
         return gameTime;
     }
 
+    public String getFormattedTime() {
+        int minutes = (int) (gameTime / 60);
+        int seconds = (int) (gameTime % 60);
+        return String.format("%02d:%02d", minutes, seconds);
+    }
 }
