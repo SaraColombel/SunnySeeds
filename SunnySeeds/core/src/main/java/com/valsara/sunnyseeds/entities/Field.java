@@ -178,7 +178,7 @@ public class Field extends ABuilding {
     @Override
     public void renderUI(Stage uiStage) {
         initFonts();
-        createLayout();
+        createLayout(uiStage);
         addTitles();
         addWaterStatus();
 
@@ -229,17 +229,15 @@ public class Field extends ABuilding {
     }
 
     // 2. Background
-    private void createLayout() {
+    private void createLayout(Stage uiStage) {
         uiRoot = new Group();
 
-        background = new Image(new Texture(Gdx.files.internal("Figma/UI-Field.png")));
+        background = new Image(new Texture(Gdx.files.internal("Figma/UI.png")));
         float scale = 0.5f;
         background.setSize(background.getWidth() * scale, background.getHeight() * scale);
         uiRoot.addActor(background);
 
-        float panelX = (Gdx.graphics.getWidth() - background.getWidth()) / 2f;
-        float panelY = (Gdx.graphics.getHeight() - background.getHeight()) / 2f;
-        uiRoot.setPosition(panelX, panelY);
+        centerUiRoot(uiStage);
 
         // textures communes
         waterTex = new Texture(Gdx.files.internal("Figma/icon/water.png"));
@@ -256,8 +254,9 @@ public class Field extends ABuilding {
 
     // 3. Titres (Field / State / Level)
     private void addTitles() {
-        uiTitle = new Label("Field", new Label.LabelStyle(blackFont, Color.valueOf("5A4630")));
-        uiTitle.setPosition(227, background.getHeight() - 55);
+        uiTitle = new Label("Champ", new Label.LabelStyle(blackFont, Color.valueOf("5A4630")));
+        uiTitle.setAlignment(Align.center);
+        centerLabelHorizontally(uiTitle, background.getHeight() - 55);
         uiRoot.addActor(uiTitle);
 
         String stateText = switch (state) {
@@ -268,14 +267,14 @@ public class Field extends ABuilding {
         };
 
         stateLabel = new Label(stateText, new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
-        stateLabel.pack();
-        float centerX = background.getWidth() / 2f;
-        stateLabel.setPosition(centerX - stateLabel.getWidth() / 2f, background.getHeight() - 120);
+        stateLabel.setAlignment(Align.center);
+        centerLabelHorizontally(stateLabel, background.getHeight() - 120);
         uiRoot.addActor(stateLabel);
 
         levelLabel = new Label("Level " + level,
                 new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
-        levelLabel.setPosition(225, background.getHeight() - 170);
+        levelLabel.setAlignment(Align.center);
+        centerLabelHorizontally(levelLabel, background.getHeight() - 170);
         uiRoot.addActor(levelLabel);
     }
 
@@ -286,7 +285,7 @@ public class Field extends ABuilding {
         float centerX = background.getWidth() / 2f;
         float waterY = background.getHeight() - 230;
 
-        waterIcon.setPosition(centerX - 45, waterY + 29);
+        waterIcon.setPosition(centerX - 50, waterY + 29);
         uiRoot.addActor(waterIcon);
 
         String waterText = waterLevel + "/" + MAX_WATER;
@@ -348,6 +347,20 @@ public class Field extends ABuilding {
                 priceLabel.setText(String.valueOf(getUpgradeCost()));
             }
         });
+    }
+
+    private void centerUiRoot(Stage uiStage) {
+        float viewportWidth = uiStage.getViewport().getWorldWidth();
+        float viewportHeight = uiStage.getViewport().getWorldHeight();
+        float panelX = (viewportWidth - background.getWidth()) / 2f;
+        float panelY = (viewportHeight - background.getHeight()) / 2f;
+        uiRoot.setPosition(panelX, panelY);
+    }
+
+    private void centerLabelHorizontally(Label label, float y) {
+        label.pack();
+        float centeredX = (background.getWidth() - label.getWidth()) / 2f;
+        label.setPosition(centeredX, y);
     }
 
     // Taille des icones

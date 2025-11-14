@@ -34,8 +34,8 @@ public class GameState {
         barn.store(new ResourceStack(ResourceType.WATER, 200));
 
         farmHouse = new FarmHouse(13, 12, 3, 3, 3);
-        well = new Well(16, 15, 2, 2, 100, 2.0, 3);
-
+        well = new Well(16, 5, 2, 2, 100, 1.0, 3, farmHouse);
+        well.setGameState(this);
         fields = new Field[FIELD_COLS][FIELD_ROWS];
 
         fields[0][0] = new Field(7, 1, 8, 4, 3, farmHouse); // champ1
