@@ -20,7 +20,9 @@ import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
 import com.valsara.sunnyseeds.Main;
 import com.valsara.sunnyseeds.entities.ABuilding;
+import com.valsara.sunnyseeds.entities.Barn;
 import com.valsara.sunnyseeds.entities.Field;
+import com.valsara.sunnyseeds.entities.ResourceType;
 import com.valsara.sunnyseeds.HUD;
 
 public class GameScreen implements Screen {
@@ -49,6 +51,14 @@ public class GameScreen implements Screen {
         // gameState.update(delta);
         handleInput();
         gameState.update(delta);
+        Barn barn = gameState.getBarn();
+        hud.update(
+                barn.getQuantity(ResourceType.MONEY),
+                barn.getQuantity(ResourceType.WATER),
+                barn.getMaxCapacity(ResourceType.WATER),
+                gameState.getFarmLevel(),
+                gameState.getFormattedTime());
+
         float gameTime = gameState.getGameTime();
 
         Gdx.gl.glClearColor(0, 0, 0, 1);

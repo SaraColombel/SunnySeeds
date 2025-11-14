@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
+import com.valsara.sunnyseeds.logic.GameState;
 
 import java.util.*;
 
@@ -162,6 +163,9 @@ public class Field extends ABuilding {
 
     private List<PlantingOption> plantingOptions;
     private final FarmHouse farmHouse;
+    private GameState gameState;
+    private int col;
+    private int row;
 
     // Water
     int waterCost = MAX_WATER - waterLevel;
@@ -376,6 +380,12 @@ public class Field extends ABuilding {
         }
     }
 
+    public void setContext(GameState gameState, int col, int row) {
+        this.gameState = gameState;
+        this.col = col;
+        this.row = row;
+    }
+
     // Crée une ligne de culture (nom + coûts + icône rond à droite)
     private void addCropRow(PlantingOption option, float y) {
 
@@ -536,15 +546,15 @@ public class Field extends ABuilding {
         arroserBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                // if (hasEnoughWater(100)) {
-                // consumeWater(100);
-                // state = FieldState.WET;
-                // }
-                Field.this.water();
+                if (gameState != null) {
+                    gameState.waterField(col, row);
+                    Gdx.app.log("Field", "Arroser cliqué -> field[" + col + "][" + row + "]");
+                } else {
+                    Gdx.app.log("Field", "⚠️ gameState non défini !");
+                }
 
                 uiStage.clear();
                 Field.this.renderUI(uiStage);
-                Gdx.app.log("Field", "Arroser cliqué");
             }
         });
     }
