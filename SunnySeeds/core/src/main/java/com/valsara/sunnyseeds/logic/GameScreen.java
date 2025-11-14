@@ -36,8 +36,8 @@ public class GameScreen implements Screen {
     private final GameState gameState;
     private Stage uiStage;
     private HUD hud;
-    private static final int CROP_BLOCK_WIDTH_TILES = 3;
-    private static final int CROP_BLOCK_HEIGHT_TILES = 4;
+    private static final int CROP_BLOCK_WIDTH_TILES = 1;
+    private static final int CROP_BLOCK_HEIGHT_TILES = 1;
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -98,26 +98,29 @@ public class GameScreen implements Screen {
             }
         }
 
+
+
         drawScaledByHeight(assets.millTexture, 3, 5, 11);
         drawScaledByHeight(assets.barnTexture, 4, 20, 11);
         drawScaledByHeight(assets.farmHouseTexture, 3, 13, 12);
         drawScaledByHeight(assets.wellTexture, 3, 16, 5);
-
-        // drawScaledByHeight(assets.field_dryTexture, 4, 7, 1);
-        // drawScaledByHeight(assets.field_dryTexture, 4, 19, 1);
-        // drawScaledByHeight(assets.field_wetTexture, 4, 7, 6);
-        // drawScaledByHeight(assets.field_wetTexture, 4, 19, 6);
-
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 10f, 8f, 1,
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 1f, 8f, 1,
                 1, 0.0f);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f, 1,
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f,
+                1,
                 1, 0.6f);
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 2f, 2f, 1,
                 1, 1.2f);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 22f, 13f, 1,
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 29f, 13f,
+                1,
                 1, 1.8f);
+        drawScaledByHeight(assets.treeTexture, 3, 3, 14);
+        drawScaledByHeight(assets.treeTexture, 4, 17, 13);
+        drawScaledByHeight(assets.tree2Texture, 5, 2, 4);
+        drawScaledByHeight(assets.rockbig1Texture, 3, 17, 2);
+        drawScaledByHeight(assets.rockbig2Texture, 4, 2, 4);
 
         batch.end();
         hud.stage.act(delta);
@@ -258,15 +261,13 @@ public class GameScreen implements Screen {
         float offsetX = (fieldWidth - blocksPerRow * CROP_BLOCK_WIDTH_TILES) / 2f;
         float offsetY = (fieldHeight - rows * CROP_BLOCK_HEIGHT_TILES) / 2f;
 
-        int blockIndex = 0;
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < blocksPerRow; col++) {
                 float tileX = field.getTileX() + offsetX + col * CROP_BLOCK_WIDTH_TILES;
                 float tileY = field.getTileY() + offsetY + row * CROP_BLOCK_HEIGHT_TILES;
-                float animationOffset = blockIndex * 0.35f;
+                float animationOffset = col * 0.35f;
                 drawAnimatedDecor(animation, idleFrame, gameTime, tileX, tileY,
                         CROP_BLOCK_WIDTH_TILES, CROP_BLOCK_HEIGHT_TILES, animationOffset);
-                blockIndex++;
             }
         }
     }

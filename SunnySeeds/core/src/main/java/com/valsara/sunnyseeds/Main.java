@@ -1,13 +1,9 @@
 package com.valsara.sunnyseeds;
 
 import com.badlogic.gdx.Game;
-import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.utils.ScreenUtils;
 import com.valsara.sunnyseeds.logic.MenuScreen;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.GL20;
+
 
 /**
  * {@link com.badlogic.gdx.ApplicationListener} implementation shared by all
