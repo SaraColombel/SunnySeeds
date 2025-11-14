@@ -232,7 +232,7 @@ public class Field extends ABuilding {
     private void createLayout(Stage uiStage) {
         uiRoot = new Group();
 
-        background = new Image(new Texture(Gdx.files.internal("Figma/UI-Field.png")));
+        background = new Image(new Texture(Gdx.files.internal("Figma/UI.png")));
         float scale = 0.5f;
         background.setSize(background.getWidth() * scale, background.getHeight() * scale);
         uiRoot.addActor(background);
@@ -285,7 +285,7 @@ public class Field extends ABuilding {
         float centerX = background.getWidth() / 2f;
         float waterY = background.getHeight() - 230;
 
-        waterIcon.setPosition(centerX - 45, waterY + 29);
+        waterIcon.setPosition(centerX - 50, waterY + 29);
         uiRoot.addActor(waterIcon);
 
         String waterText = waterLevel + "/" + MAX_WATER;
