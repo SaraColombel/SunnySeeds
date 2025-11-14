@@ -98,8 +98,6 @@ public class GameScreen implements Screen {
             }
         }
 
-
-
         drawScaledByHeight(assets.millTexture, 3, 5, 11);
         drawScaledByHeight(assets.barnTexture, 4, 20, 11);
         drawScaledByHeight(assets.farmHouseTexture, 3, 13, 12);
@@ -108,8 +106,6 @@ public class GameScreen implements Screen {
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 1f, 8f, 1,
                 1, 0.0f);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f,
-                1,
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f,
                 1,
                 1, 0.6f);
