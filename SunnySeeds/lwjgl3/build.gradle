@@ -1,10 +1,11 @@
+import io.github.fourlastor.construo.Target
 
 buildscript {
   repositories {
     gradlePluginPortal()
   }
   dependencies {
-    classpath "io.github.fourlastor:construo:2.0.2"
+    classpath "io.github.fourlastor.construo:io.github.fourlastor.construo.gradle.plugin:2.0.2"
     if(enableGraalNative == 'true') {
       classpath "org.graalvm.buildtools.native:org.graalvm.buildtools.native.gradle.plugin:0.9.28"
     }
@@ -16,7 +17,6 @@ plugins {
 apply plugin: 'io.github.fourlastor.construo'
 
 
-import io.github.fourlastor.construo.Target
 
 sourceSets.main.resources.srcDirs += [ rootProject.file('assets').path ]
 mainClassName = 'com.valsara.sunnyseeds.lwjgl3.Lwjgl3Launcher'

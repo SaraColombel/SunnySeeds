@@ -3,17 +3,18 @@ package com.valsara.sunnyseeds.entities;
 import java.util.EnumMap;
 import java.util.Map;
 
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
-import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.badlogic.gdx.utils.Align;
 
 public class FarmHouse extends ABuilding {
     private Map<ResourceType, Integer> buyPrices;
@@ -161,12 +162,13 @@ public class FarmHouse extends ABuilding {
     private Label uiTitle, title, levelLabel, carrotLabel, millLabel, upgradeLabel, priceLabel;
     private Image carrotIcon, millIcon;
     private BitmapFont bigFont, mediumBigFont, mediumFont, smallFont;
+    private static final float CONTENT_CENTER_OFFSET_X = -30f;
 
     // Méthode principale
     @Override
     public void renderUI(Stage uiStage) {
         initFonts();
-        createLayout();
+        createLayout(uiStage);
         addTitles();
         addHouse();
         addResources();
@@ -210,7 +212,7 @@ public class FarmHouse extends ABuilding {
     }
 
     // Création du background
-    private void createLayout() {
+    private void createLayout(Stage uiStage) {
         uiRoot = new Group();
 
         background = new Image(new Texture(Gdx.files.internal("Figma/bg.png")));
@@ -218,24 +220,25 @@ public class FarmHouse extends ABuilding {
         background.setSize(background.getWidth() * scale, background.getHeight() * scale);
         uiRoot.addActor(background);
 
-        float panelX = (Gdx.graphics.getWidth() - background.getWidth()) / 2f;
-        float panelY = (Gdx.graphics.getHeight() - background.getHeight()) / 2f;
-        uiRoot.setPosition(panelX, panelY);
+        centerUiRoot(uiStage);
     }
 
     // Création des titres
     private void addTitles() {
-        uiTitle = new Label("FarmHouse", new Label.LabelStyle(bigFont, Color.valueOf("5A4630")));
-        uiTitle.setPosition(170, background.getHeight() - 55);
+        uiTitle = new Label("Maison", new Label.LabelStyle(bigFont, Color.valueOf("5A4630")));
+        uiTitle.setAlignment(Align.center);
+        centerLabelHorizontally(uiTitle, background.getHeight() - 55);
         uiRoot.addActor(uiTitle);
 
-        title = new Label("Farm's Name", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
-        title.setPosition(160, background.getHeight() - 120);
+        title = new Label("La ferme de Valentin", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
+        title.setAlignment(Align.center);
+        centerLabelHorizontally(title, background.getHeight() - 120);
         uiRoot.addActor(title);
 
         levelLabel = new Label("Level " + level + " --> " + (level + 1),
                 new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
-        levelLabel.setPosition(180, background.getHeight() - 170);
+        levelLabel.setAlignment(Align.center);
+        centerLabelHorizontally(levelLabel, background.getHeight() - 170);
         uiRoot.addActor(levelLabel);
     }
 
@@ -244,7 +247,7 @@ public class FarmHouse extends ABuilding {
         house = new Image(new Texture(Gdx.files.internal("Figma/farmhouse2.png")));
         house.setSize(house.getWidth() * 0.5f, house.getHeight() * 0.5f);
         house.setPosition(
-                (background.getWidth() - house.getWidth()) / 2f - 30,
+                (background.getWidth() - house.getWidth()) / 2f + CONTENT_CENTER_OFFSET_X,
                 background.getHeight() / 2f - house.getHeight() / 2f + 15);
         uiRoot.addActor(house);
     }
@@ -322,6 +325,20 @@ public class FarmHouse extends ABuilding {
                 priceLabel.setText(String.valueOf(getUpgradeCost()));
             }
         });
+    }
+
+    private void centerUiRoot(Stage uiStage) {
+        float viewportWidth = uiStage.getViewport().getWorldWidth();
+        float viewportHeight = uiStage.getViewport().getWorldHeight();
+        float panelX = (viewportWidth - background.getWidth()) / 2f;
+        float panelY = (viewportHeight - background.getHeight()) / 2f;
+        uiRoot.setPosition(panelX, panelY);
+    }
+
+    private void centerLabelHorizontally(Label label, float y) {
+        label.pack();
+        float centeredX = (background.getWidth() - label.getWidth()) / 2f + CONTENT_CENTER_OFFSET_X;
+        label.setPosition(centeredX, y);
     }
 
 }
