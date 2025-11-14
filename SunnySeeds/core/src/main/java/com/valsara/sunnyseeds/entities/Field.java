@@ -35,7 +35,7 @@ public class Field extends ABuilding {
     private FieldState state;
 
     private static final int MAX_WATER = 100;
-    private static final float DRY_TIME = 5.0f;
+    private static final float DRY_TIME = 300.0f;
 
     public Field(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel,
             FarmHouse farmhouse) {
@@ -482,10 +482,32 @@ public class Field extends ABuilding {
     }
 
     private void plantCrop(PlantingOption option) {
-        // Exemple :
-        // consumeWater(option.getWaterCost());
-        // consumeSeeds(option.getSeedType(), option.getSeedCost());
-        // startPlantGrowth(option.getResultType());
+        if (gameState == null) {
+            Gdx.app.error("Field", "GameState manquant pour planter.");
+            return;
+        }
+
+        Plant plant = createPlantForOption(option);
+        if (plant == null) {
+            Gdx.app.log("Field", "Aucune configuration pour " + option.getResultType());
+            return;
+        }
+
+        if (!canPlant(plant)) {
+            Gdx.app.log("Field", "Conditions non réunies pour planter " + option.getDisplayName());
+            return;
+        }
+
+        gameState.plantOnField(col, row, plant);
+        Gdx.app.log("Field", "Plantation de " + option.getDisplayName() + " démarrée.");
+    }
+
+    private Plant createPlantForOption(PlantingOption option) {
+        return switch (option.getResultType()) {
+            case WHEAT -> new Plant(option.getDisplayName(), 30f, 6, ResourceType.WHEAT);
+            case CARROT -> new Plant(option.getDisplayName(), 35f, 8, ResourceType.CARROT);
+            default -> null;
+        };
     }
 
     // Content DRY Field

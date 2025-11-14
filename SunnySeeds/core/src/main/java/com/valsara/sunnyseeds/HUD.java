@@ -6,15 +6,19 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.valsara.sunnyseeds.logic.GameState;
 
 public class HUD {
 
@@ -43,7 +47,10 @@ public class HUD {
 
     private BitmapFont mediumFont;
 
-    public HUD(SpriteBatch batch) {
+    private final GameState gameState;
+
+    public HUD(SpriteBatch batch, GameState gameState) {
+        this.gameState = gameState;
         this.coins = 456;
         this.water = 152;
         this.maxWater = 500;
@@ -106,6 +113,8 @@ public class HUD {
         Image pauseIcon = new Image(pauseTexture);
         Image playIcon = new Image(playTexture);
         Image fastIcon = new Image(fastTexture);
+
+        configureTimeControls(pauseIcon, playIcon, fastIcon);
 
         // Position horizontale centrée, collée en haut
         float hudX = (Gdx.graphics.getWidth() - hudWidth) / 2f;
@@ -191,5 +200,32 @@ public class HUD {
         pauseTexture.dispose();
         playTexture.dispose();
         fastTexture.dispose();
+    }
+
+    private void configureTimeControls(Image pauseIcon, Image playIcon, Image fastIcon) {
+        pauseIcon.setTouchable(Touchable.enabled);
+        playIcon.setTouchable(Touchable.enabled);
+        fastIcon.setTouchable(Touchable.enabled);
+
+        pauseIcon.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                gameState.setTimeScale(0f);
+            }
+        });
+
+        playIcon.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                gameState.setTimeScale(1f);
+            }
+        });
+
+        fastIcon.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                gameState.setTimeScale(5f);
+            }
+        });
     }
 }

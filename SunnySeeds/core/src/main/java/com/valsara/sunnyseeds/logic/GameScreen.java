@@ -1,6 +1,7 @@
 package com.valsara.sunnyseeds.logic;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -23,6 +24,7 @@ import com.valsara.sunnyseeds.entities.ABuilding;
 import com.valsara.sunnyseeds.entities.Barn;
 import com.valsara.sunnyseeds.entities.Field;
 import com.valsara.sunnyseeds.entities.ResourceType;
+import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.HUD;
 
 public class GameScreen implements Screen {
@@ -32,9 +34,10 @@ public class GameScreen implements Screen {
     private final SpriteBatch batch;
     private OrthographicCamera camera;
     private final GameState gameState;
-    private float flowerTime = 0f;
     private Stage uiStage;
     private HUD hud;
+    private static final int CROP_BLOCK_WIDTH_TILES = 3;
+    private static final int CROP_BLOCK_HEIGHT_TILES = 4;
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -91,6 +94,7 @@ public class GameScreen implements Screen {
                         field.getTileHeight(),
                         field.getTileX(),
                         field.getTileY());
+                renderFieldCrops(field, gameTime);
             }
         }
 
@@ -106,14 +110,14 @@ public class GameScreen implements Screen {
 
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 10, 8, 1,
-                1);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5, 15, 1,
-                1);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 2, 2, 1,
-                1);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 22, 13, 1,
-                1);
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 10f, 8f, 1,
+                1, 0.0f);
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 5f, 15f, 1,
+                1, 0.6f);
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 2f, 2f, 1,
+                1, 1.2f);
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 22f, 13f, 1,
+                1, 1.8f);
 
         batch.end();
         hud.stage.act(delta);
@@ -172,11 +176,14 @@ public class GameScreen implements Screen {
                 Constants.MAP_WIDTH * Constants.TILE_SIZE,
                 Constants.MAP_HEIGHT * Constants.TILE_SIZE);
 
-        hud = new HUD(batch);
+        hud = new HUD(batch, gameState);
 
         uiStage = new Stage(new ScreenViewport());
 
-        Gdx.input.setInputProcessor(uiStage);
+        InputMultiplexer multiplexer = new InputMultiplexer();
+        multiplexer.addProcessor(hud.stage);
+        multiplexer.addProcessor(uiStage);
+        Gdx.input.setInputProcessor(multiplexer);
     }
 
     @Override
@@ -208,12 +215,13 @@ public class GameScreen implements Screen {
     }
 
     private void drawAnimatedDecor(Animation<TextureRegion> animation, TextureRegion idleFrame, float gameTime,
-            int tileX, int tileY, float widthTiles, float heightTiles) {
+            float tileX, float tileY, float widthTiles, float heightTiles, float animationOffset) {
 
         float cycleDuration = 5f; // toutes les 5s
         float wiggleDuration = 1f; // 1s d’animation
 
-        float timeInCycle = gameTime % cycleDuration;
+        float adjustedTime = gameTime + animationOffset;
+        float timeInCycle = (adjustedTime % cycleDuration + cycleDuration) % cycleDuration;
         boolean wiggle = timeInCycle < wiggleDuration;
 
         float drawWidth = widthTiles * Constants.TILE_SIZE;
@@ -224,5 +232,68 @@ public class GameScreen implements Screen {
                 : idleFrame;
 
         batch.draw(frame, tileX * Constants.TILE_SIZE, tileY * Constants.TILE_SIZE, drawWidth, drawHeight);
+    }
+
+    private void renderFieldCrops(Field field, float gameTime) {
+        Plant plant = field.getCurrentPlant();
+        if (plant == null) {
+            return;
+        }
+        if (plant.getProduceType() != ResourceType.WHEAT) {
+            return;
+        }
+
+        float progress = plant.getGrowthProgressRatio();
+        int stage = determineWheatStage(progress, plant.isMature());
+        Animation<TextureRegion> animation = getWheatAnimationForStage(stage);
+        TextureRegion idleFrame = getWheatIdleFrameForStage(stage);
+        if (animation == null || idleFrame == null) {
+            return;
+        }
+
+        int fieldWidth = field.getTileWidth();
+        int fieldHeight = field.getTileHeight();
+        int blocksPerRow = Math.max(1, fieldWidth / CROP_BLOCK_WIDTH_TILES);
+        int rows = Math.max(1, fieldHeight / CROP_BLOCK_HEIGHT_TILES);
+        float offsetX = (fieldWidth - blocksPerRow * CROP_BLOCK_WIDTH_TILES) / 2f;
+        float offsetY = (fieldHeight - rows * CROP_BLOCK_HEIGHT_TILES) / 2f;
+
+        int blockIndex = 0;
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < blocksPerRow; col++) {
+                float tileX = field.getTileX() + offsetX + col * CROP_BLOCK_WIDTH_TILES;
+                float tileY = field.getTileY() + offsetY + row * CROP_BLOCK_HEIGHT_TILES;
+                float animationOffset = blockIndex * 0.35f;
+                drawAnimatedDecor(animation, idleFrame, gameTime, tileX, tileY,
+                        CROP_BLOCK_WIDTH_TILES, CROP_BLOCK_HEIGHT_TILES, animationOffset);
+                blockIndex++;
+            }
+        }
+    }
+
+    private int determineWheatStage(float progress, boolean mature) {
+        if (mature || progress >= 0.66f) {
+            return 3;
+        }
+        if (progress >= 0.33f) {
+            return 2;
+        }
+        return 1;
+    }
+
+    private Animation<TextureRegion> getWheatAnimationForStage(int stage) {
+        return switch (stage) {
+            case 1 -> assets.wheatStage1Animation;
+            case 2 -> assets.wheatStage2Animation;
+            default -> assets.wheatStage3Animation;
+        };
+    }
+
+    private TextureRegion getWheatIdleFrameForStage(int stage) {
+        return switch (stage) {
+            case 1 -> assets.wheatStage1Idle;
+            case 2 -> assets.wheatStage2Idle;
+            default -> assets.wheatStage3Idle;
+        };
     }
 }
