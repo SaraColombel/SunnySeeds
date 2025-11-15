@@ -114,11 +114,11 @@ public class GameScreen implements Screen {
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 29f, 13f,
                 1,
                 1, 1.8f);
+        drawScaledByHeight(assets.rockbig2Texture, 2, 2, 5);
         drawScaledByHeight(assets.treeTexture, 3, 3, 14);
         drawScaledByHeight(assets.treeTexture, 4, 17, 13);
         drawScaledByHeight(assets.tree2Texture, 5, 2, 4);
-        drawScaledByHeight(assets.rockbig1Texture, 3, 17, 2);
-        drawScaledByHeight(assets.rockbig2Texture, 4, 2, 4);
+        drawScaledByHeight(assets.rockbig1Texture, 2, 28, 2);
 
         batch.end();
         hud.stage.act(delta);
@@ -244,8 +244,7 @@ public class GameScreen implements Screen {
             return;
         }
 
-        float progress = plant.getGrowthProgressRatio();
-        int stage = determineWheatStage(progress, plant.isMature());
+        int stage = determineWheatStage(plant.getStage());
         Animation<TextureRegion> animation = getWheatAnimationForStage(stage);
         TextureRegion idleFrame = getWheatIdleFrameForStage(stage);
         if (animation == null || idleFrame == null) {
@@ -270,14 +269,12 @@ public class GameScreen implements Screen {
         }
     }
 
-    private int determineWheatStage(float progress, boolean mature) {
-        if (mature || progress >= 0.66f) {
-            return 3;
-        }
-        if (progress >= 0.33f) {
-            return 2;
-        }
-        return 1;
+    private int determineWheatStage(Plant.PlantState plantState) {
+        return switch (plantState) {
+            case READY -> 3;
+            case GROWING -> 2;
+            default -> 1;
+        };
     }
 
     private Animation<TextureRegion> getWheatAnimationForStage(int stage) {
