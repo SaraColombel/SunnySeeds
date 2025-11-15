@@ -20,8 +20,16 @@ public class GameState {
     private static final int FIELD_COLS = 2;
     private static final int FIELD_ROWS = 2;
     private ABuilding selectedBuilding;
+    // Temps utilisé pour les animations / gameplay (seconds)
     private float gameTime = 0f;
+    // Temps utilisé uniquement pour l'horloge (seconds in‑game)
+    private float clockTime = 0f;
     private float timeScale = 1f;
+    // Accélère l’écoulement du temps : 1s IRL = 60s in-game (1 minute)
+    private static final float TIME_SPEED = 60f;
+    private static final int MINUTES_PER_DAY = 24 * 60;
+    private static final int DAY_START_MINUTES = 6 * 60;
+    private static final int NIGHT_START_MINUTES = 21 * 60;
 
     public GameState() {
         init();
@@ -88,8 +96,10 @@ public class GameState {
 
     public void update(float delta) {
         float scaledDelta = delta * timeScale;
-        // avance l’horloge globale
+        // avance le temps de jeu (animations, croissance…)
         gameTime += scaledDelta;
+        // avance uniquement l’horloge (1s IRL = TIME_SPEED s en jeu)
+        clockTime += scaledDelta * TIME_SPEED;
         // recharge du puits
         well.update(scaledDelta);
 
@@ -193,8 +203,31 @@ public class GameState {
     }
 
     public String getFormattedTime() {
-        int minutes = (int) (gameTime / 60);
-        int seconds = (int) (gameTime % 60);
-        return String.format("%02d:%02d", minutes, seconds);
+        int minutesOfDay = getMinutesOfDay();
+        int hour = minutesOfDay / 60;
+        int minute = minutesOfDay % 60;
+        return String.format("%02d:%02d", hour, minute);
+    }
+
+    public boolean isDayTime() {
+        int minutesOfDay = getMinutesOfDay();
+        return minutesOfDay >= DAY_START_MINUTES && minutesOfDay < NIGHT_START_MINUTES;
+    }
+
+    public int getCurrentHour() {
+        return getMinutesOfDay() / 60;
+    }
+
+    public int getCurrentMinute() {
+        return getMinutesOfDay() % 60;
+    }
+
+    private int getMinutesOfDay() {
+        int totalMinutes = (int) (clockTime / 60f);
+        int minutesOfDay = (DAY_START_MINUTES + totalMinutes) % MINUTES_PER_DAY;
+        if (minutesOfDay < 0) {
+            minutesOfDay += MINUTES_PER_DAY;
+        }
+        return minutesOfDay;
     }
 }

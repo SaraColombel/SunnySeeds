@@ -4,6 +4,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.files.FileHandle;
 
 public class Assets {
 
@@ -35,6 +37,8 @@ public class Assets {
     public Texture rockbig1Texture;
     public Texture rockbig2Texture;
     public Texture SunnySeedsTexture;
+    public Sound clickSound;
+    private static final String[] CLICK_SOUND_CANDIDATES = { "click.mp3", "click.wav", "click.ogg" };
 
     public Animation<TextureRegion> wheatStage1Animation;
     public Animation<TextureRegion> wheatStage2Animation;
@@ -72,6 +76,7 @@ public class Assets {
         rockbig1Texture = new Texture(Gdx.files.internal("rock_big1.png"));
         rockbig2Texture = new Texture(Gdx.files.internal("rock_big2.png"));
         SunnySeedsTexture = new Texture(Gdx.files.internal("SunnySeeds.png"));
+        clickSound = loadClickSound();
 
 
 
@@ -131,5 +136,19 @@ public class Assets {
         wheatStage3CenterTexture.dispose();
         wheatStage3RightTexture.dispose();
         wheatDeadTexture.dispose();
+        if (clickSound != null) {
+            clickSound.dispose();
+        }
+    }
+
+    private Sound loadClickSound() {
+        for (String candidate : CLICK_SOUND_CANDIDATES) {
+            FileHandle handle = Gdx.files.internal(candidate);
+            if (handle.exists()) {
+                return Gdx.audio.newSound(handle);
+            }
+        }
+        Gdx.app.log("Assets", "No click sound found (expected one of click.mp3|click.wav|click.ogg).");
+        return null;
     }
 }

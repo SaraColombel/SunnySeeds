@@ -5,6 +5,7 @@ import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -69,6 +70,8 @@ public class GameScreen implements Screen {
 
         camera.update();
         batch.setProjectionMatrix(camera.combined);
+        float light = getWorldLightMultiplier();
+        batch.setColor(light, light, light, 1f);
 
         batch.begin();
 
@@ -121,6 +124,7 @@ public class GameScreen implements Screen {
         drawScaledByHeight(assets.rockbig1Texture, 2, 28, 2);
 
         batch.end();
+        batch.setColor(Color.WHITE);
         hud.stage.act(delta);
         hud.stage.draw();
 
@@ -130,6 +134,7 @@ public class GameScreen implements Screen {
 
     private void handleInput() {
         if (Gdx.input.justTouched()) {
+            playClickSound();
 
             // est-ce qu'on clique sur l'UI ?
             Vector2 stageCoords = uiStage.screenToStageCoordinates(
@@ -163,6 +168,23 @@ public class GameScreen implements Screen {
         }
     }
 
+    private void playClickSound() {
+        if (assets.clickSound != null) {
+            assets.clickSound.play();
+        }
+    }
+
+    private void warmUpClickSound() {
+        if (assets.clickSound != null) {
+            long id = assets.clickSound.play(0f);
+            assets.clickSound.stop(id);
+        }
+    }
+
+    private float getWorldLightMultiplier() {
+        return gameState.isDayTime() ? 1f : 0.65f;
+    }
+
     @Override
     public void resize(int width, int height) {
         camera.setToOrtho(false, width, height);
@@ -185,6 +207,7 @@ public class GameScreen implements Screen {
         multiplexer.addProcessor(hud.stage);
         multiplexer.addProcessor(uiStage);
         Gdx.input.setInputProcessor(multiplexer);
+        warmUpClickSound();
     }
 
     @Override

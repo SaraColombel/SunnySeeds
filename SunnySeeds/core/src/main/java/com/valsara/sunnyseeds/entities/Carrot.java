@@ -5,7 +5,7 @@ public class Carrot extends Plant {
 
     public Carrot() {
         super("Carotte",
-                30f,
+                120f,
                 10,
                 ResourceType.CARROT,
                 40,

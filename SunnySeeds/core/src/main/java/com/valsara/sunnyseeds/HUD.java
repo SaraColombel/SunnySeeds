@@ -224,7 +224,7 @@ public class HUD {
         fastIcon.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                gameState.setTimeScale(5f);
+                gameState.setTimeScale(10f);
             }
         });
     }
