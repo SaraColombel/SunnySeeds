@@ -16,13 +16,27 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
+import com.valsara.sunnyseeds.logic.GameState;
 
 public class Barn extends ABuilding {
+
     private final Map<ResourceType, Integer> storedResources;
     private final Map<ResourceType, Integer> maxCapacities;
+
     private static final float SMALL_ICON_HEIGHT = 28f;
     private static final float ROW_SCALE = 0.5f;
 
+    private Group uiRoot;
+    private Image background, upgradeBg, coinIcon;
+    private Label titleLabel, levelLabel, upgradeLabel, priceLabel;
+    private BitmapFont levelFont, mediumBigFont, mediumFont, rowFont, blackFont;
+    private Texture rowBgTex, coinTex, seedTex, wheatIconTex, carrotIconTex, waterIconTex;
+    private Map<ResourceType, Texture> resourceIcons;
+    private GameState gameState;
+
+    /**
+     * Crée une grange avec position, capacités internes et niveau maximum.
+     */
     public Barn(int tileX, int tileY, int tileWidth, int tileHeight, int maxCapacity, int maxLevel) {
         super("Barn", tileX, tileY, tileWidth, tileHeight, maxLevel, 150);
         this.storedResources = new EnumMap<>(ResourceType.class);
@@ -30,21 +44,30 @@ public class Barn extends ABuilding {
         initStorage(maxCapacity);
     }
 
+    /**
+     * Initialise les ressources stockées et leurs capacités maximales.
+     */
     private void initStorage(int baseMaxCapacity) {
         for (ResourceType type : ResourceType.values()) {
             storedResources.put(type, 0);
-
             maxCapacities.put(type, getDisplayCapacity(type));
         }
     }
 
+    /**
+     * Retourne la quantité stockée pour un type de ressource donné.
+     */
     public int getQuantity(ResourceType type) {
         return storedResources.getOrDefault(type, 0);
     }
 
+    /**
+     * Indique si la grange peut stocker la pile de ressources passée en paramètre.
+     */
     public boolean canStore(ResourceStack stack) {
-        if (stack == null || stack.isEmpty())
+        if (stack == null || stack.isEmpty()) {
             return false;
+        }
 
         ResourceType type = stack.getType();
         int amount = stack.getAmount();
@@ -55,47 +78,62 @@ public class Barn extends ABuilding {
         return current + amount <= max;
     }
 
+    /**
+     * Ajoute une pile de ressources dans la grange si la capacité le permet.
+     */
     public void store(ResourceStack stack) {
-        if (stack == null || stack.isEmpty())
+        if (stack == null || stack.isEmpty()) {
             return;
+        }
 
-        int amount = stack.getAmount();
         if (!canStore(stack)) {
-            System.out.println("Barn: Not enough space for " + amount + " of " + stack.getType());
             return;
         }
 
         ResourceType type = stack.getType();
+        int amount = stack.getAmount();
         int current = getQuantity(type);
         storedResources.put(type, current + amount);
     }
 
+    /**
+     * Retire une quantité donnée d'un type de ressource de la grange.
+     */
     public void remove(ResourceType type, int amount) {
-        if (amount <= 0)
+        if (amount <= 0) {
             return;
+        }
 
         int current = getQuantity(type);
         int removed = Math.min(current, amount);
-
         storedResources.put(type, current - removed);
     }
 
-    // Infos générales
+    /**
+     * Retourne la capacité maximale stockable pour un type de ressource.
+     */
     public int getMaxCapacity(ResourceType type) {
         return maxCapacities.getOrDefault(type, 0);
     }
 
+    /**
+     * Indique si la capacité de ce type de ressource est atteinte ou dépassée.
+     */
     public boolean isFull(ResourceType type) {
         return getQuantity(type) >= getMaxCapacity(type);
     }
 
-    // --------- IInspectable (hérité de ABuilding) ---------
-
+    /**
+     * Gère le clic sur la grange sur la carte.
+     */
     @Override
     public void onClick() {
         super.onClick();
     }
 
+    /**
+     * Améliore la grange et met à jour les capacités si l'upgrade réussit.
+     */
     @Override
     public boolean upgrade() {
         boolean upgraded = super.upgrade();
@@ -105,14 +143,9 @@ public class Barn extends ABuilding {
         return upgraded;
     }
 
-    // ---------- UI ----------
-    private Group uiRoot;
-    private Image background, upgradeBg, coinIcon;
-    private Label titleLabel, levelLabel, upgradeLabel, priceLabel;
-    private BitmapFont levelFont, mediumBigFont, mediumFont, rowFont, blackFont;
-    private Texture rowBgTex, coinTex, seedTex, wheatIconTex, carrotIconTex, waterIconTex;
-    private Map<ResourceType, Texture> resourceIcons;
-
+    /**
+     * Affiche l'interface complète de la grange sur le Stage donné.
+     */
     @Override
     public void renderUI(Stage uiStage) {
         initFonts();
@@ -134,6 +167,9 @@ public class Barn extends ABuilding {
         uiStage.addActor(uiRoot);
     }
 
+    /**
+     * Initialise les différentes polices utilisées par l'interface de la grange.
+     */
     private void initFonts() {
         FreeTypeFontGenerator lightGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Light.ttf"));
         FreeTypeFontGenerator regularGen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Regular.ttf"));
@@ -166,8 +202,12 @@ public class Barn extends ABuilding {
         regularGen.dispose();
         boldGen.dispose();
         extraBoldGen.dispose();
+        blackGen.dispose();
     }
 
+    /**
+     * Initialise les textures et la table de correspondance icône -> ressource.
+     */
     private void initTextures() {
         rowBgTex = new Texture(Gdx.files.internal("Figma/barnBg.png"));
         coinTex = new Texture(Gdx.files.internal("Figma/icon/coin.png"));
@@ -186,6 +226,9 @@ public class Barn extends ABuilding {
         resourceIcons.put(ResourceType.MONEY, coinTex);
     }
 
+    /**
+     * Ajoute le titre de la fenêtre et le niveau actuel de la grange.
+     */
     private void addHeader() {
         titleLabel = new Label("Grange", new Label.LabelStyle(blackFont, Color.valueOf("5A4630")));
         titleLabel.setAlignment(Align.center);
@@ -199,6 +242,9 @@ public class Barn extends ABuilding {
         uiRoot.addActor(levelLabel);
     }
 
+    /**
+     * Construit la liste des ressources à afficher en fonction du niveau du joueur.
+     */
     private void addResourceList() {
         ResourceType[] displayOrder = new ResourceType[] {
                 ResourceType.WHEAT,
@@ -212,12 +258,21 @@ public class Barn extends ABuilding {
 
         float firstRowY = background.getHeight() - 190f;
         float spacing = 60f;
+        int playerLevel = getPlayerLevel();
 
-        for (int i = 0; i < displayOrder.length; i++) {
-            addResourceRow(displayOrder[i], firstRowY - i * spacing);
+        float currentY = firstRowY;
+        for (ResourceType type : displayOrder) {
+            if (playerLevel < getResourceUnlockLevel(type)) {
+                continue;
+            }
+            addResourceRow(type, currentY);
+            currentY -= spacing;
         }
     }
 
+    /**
+     * Ajoute une ligne de ressource (fond, icône, nom et quantité) à l'interface.
+     */
     private void addResourceRow(ResourceType type, float y) {
         Image rowBg = new Image(rowBgTex);
         rowBg.setSize(rowBgTex.getWidth() * ROW_SCALE, rowBgTex.getHeight() * ROW_SCALE);
@@ -246,6 +301,10 @@ public class Barn extends ABuilding {
         uiRoot.addActor(qtyLabel);
     }
 
+    /**
+     * Calcule la capacité "d'affichage" pour un type de ressource donné
+     * en fonction du niveau de la grange.
+     */
     private int getDisplayCapacity(ResourceType type) {
         int levelMultiplier = Math.max(1, level);
         return switch (type) {
@@ -255,12 +314,46 @@ public class Barn extends ABuilding {
         };
     }
 
+    /**
+     * Retourne le niveau de progression du joueur utilisé pour l'affichage.
+     */
+    private int getPlayerLevel() {
+        if (gameState != null) {
+            return gameState.getFarmLevel();
+        }
+        return level;
+    }
+
+    /**
+     * Retourne le niveau requis pour débloquer l'affichage d'une ressource.
+     */
+    private int getResourceUnlockLevel(ResourceType type) {
+        return switch (type) {
+            case CARROT, CARROT_SEED, FLOUR -> 2;
+            default -> 1;
+        };
+    }
+
+    /**
+     * Injecte le GameState pour adapter l'affichage au niveau global de la ferme.
+     */
+    public void setGameState(GameState gameState) {
+        this.gameState = gameState;
+    }
+
+    /**
+     * Met à jour les capacités maximales en fonction du niveau actuel de la grange.
+     */
     private void refreshCapacities() {
         for (ResourceType type : ResourceType.values()) {
             maxCapacities.put(type, getDisplayCapacity(type));
         }
     }
 
+    /**
+     * Ajoute le bouton d'amélioration de la grange, avec son prix et son
+     * comportement.
+     */
     private void addUpgradeButton() {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
@@ -273,7 +366,6 @@ public class Barn extends ABuilding {
         upgradeBg.setPosition(btnX, btnY);
         uiRoot.addActor(upgradeBg);
 
-        // Texte "Améliorer"
         upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
         upgradeLabel.pack();
         upgradeLabel.setPosition(
@@ -281,8 +373,9 @@ public class Barn extends ABuilding {
                 btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
         uiRoot.addActor(upgradeLabel);
 
-        // Icône pièce
-        Texture coinTex = new Texture(Gdx.files.internal("Figma/icon/coin.png"));
+        if (coinTex == null) {
+            coinTex = new Texture(Gdx.files.internal("Figma/icon/coin.png"));
+        }
         coinIcon = new Image(coinTex);
         float coinScale = 0.35f;
         coinIcon.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);
@@ -291,7 +384,6 @@ public class Barn extends ABuilding {
                 btnY + (upgradeBg.getHeight() - coinIcon.getHeight()) / 2f);
         uiRoot.addActor(coinIcon);
 
-        // Prix
         priceLabel = new Label(String.valueOf(getUpgradeCost()),
                 new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
         priceLabel.pack();
@@ -300,7 +392,6 @@ public class Barn extends ABuilding {
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
 
-        // Listener
         upgradeBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -310,6 +401,9 @@ public class Barn extends ABuilding {
         });
     }
 
+    /**
+     * Centre le groupe racine de l'UI dans le viewport du Stage.
+     */
     private void centerUiRoot(Stage uiStage) {
         float viewportWidth = uiStage.getViewport().getWorldWidth();
         float viewportHeight = uiStage.getViewport().getWorldHeight();
@@ -318,12 +412,18 @@ public class Barn extends ABuilding {
         uiRoot.setPosition(panelX, panelY);
     }
 
+    /**
+     * Centre un label horizontalement à une hauteur donnée dans la fenêtre.
+     */
     private void centerLabelHorizontally(Label label, float y) {
         label.pack();
         float centeredX = (background.getWidth() - label.getWidth()) / 2f;
         label.setPosition(centeredX, y);
     }
 
+    /**
+     * Crée une image avec hauteur fixe et ratio respecté à partir d'une texture.
+     */
     private Image createSmallIcon(Texture texture) {
         Image img = new Image(texture);
         float ratio = (float) texture.getWidth() / texture.getHeight();
