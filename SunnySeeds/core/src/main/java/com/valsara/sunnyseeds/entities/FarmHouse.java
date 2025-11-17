@@ -288,6 +288,9 @@ public class FarmHouse extends ABuilding {
         }
 
         barn.store(stack);
+        if (gameState != null) {
+            gameState.playBuySound();
+        }
         return cost;
     }
 
@@ -307,7 +310,11 @@ public class FarmHouse extends ABuilding {
         }
 
         barn.remove(type, amount);
-        return getSaleRevenue(type, amount);
+        int revenue = getSaleRevenue(type, amount);
+        if (revenue > 0 && gameState != null) {
+            gameState.playSellSound();
+        }
+        return revenue;
     }
 
     /**
@@ -650,6 +657,25 @@ public class FarmHouse extends ABuilding {
                 }
             }
         });
+    }
+
+    @Override
+    public boolean upgrade() {
+        if (gameState == null) {
+            return super.upgrade();
+        }
+        int cost = getUpgradeCost();
+        int money = gameState.getBarn().getQuantity(ResourceType.MONEY);
+        if (money < cost) {
+            System.out.println("Pas assez de pièces (" + money + "/" + cost + ")");
+            return false;
+        }
+        gameState.getBarn().remove(ResourceType.MONEY, cost);
+        boolean upgraded = super.upgrade();
+        if (upgraded) {
+            gameState.playUpgradeSound();
+        }
+        return upgraded;
     }
 
     /**

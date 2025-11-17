@@ -27,6 +27,7 @@ public class GameState {
     private Field[][] fields;
     private ResourceStack money;
     private Assets assets;
+    private float sfxVolume = 1f;
 
     private static final int FIELD_COLS = 2;
     private static final int FIELD_ROWS = 2;
@@ -49,6 +50,28 @@ public class GameState {
 
     public void setAssets(Assets assets) {
         this.assets = assets;
+    }
+
+    public void setSfxVolume(float volume) {
+        this.sfxVolume = Math.max(0f, Math.min(1f, volume));
+    }
+
+    public void playBuySound() {
+        if (assets != null) {
+            playSound(assets.buySound);
+        }
+    }
+
+    public void playSellSound() {
+        if (assets != null) {
+            playSound(assets.sellSound);
+        }
+    }
+
+    public void playUpgradeSound() {
+        if (assets != null) {
+            playSound(assets.upgradeSound);
+        }
     }
 
     private void init() {
@@ -161,6 +184,9 @@ public class GameState {
         barn.remove(ResourceType.WATER, waterNeeded);
         System.out
                 .println("Champ arrosé, -" + waterNeeded + " eau (reste " + barn.getQuantity(ResourceType.WATER) + ")");
+        if (assets != null && assets.wateringSound != null) {
+            assets.wateringSound.play(sfxVolume);
+        }
     }
 
     /**
@@ -423,7 +449,7 @@ public class GameState {
 
     private void playSound(Sound sound) {
         if (sound != null) {
-            sound.play();
+            sound.play(sfxVolume);
         }
     }
 }
