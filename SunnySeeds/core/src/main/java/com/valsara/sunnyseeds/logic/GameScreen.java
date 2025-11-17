@@ -103,8 +103,10 @@ public class GameScreen implements Screen {
 
         drawScaledByHeight(assets.millTexture, 3, 5, 11);
         drawScaledByHeight(assets.barnTexture, 4, 20, 11);
-        Texture farmHouseTex = gameState.getFarmLevel() >= 2 ? assets.farmHouseLevel2Texture : assets.farmHouseTexture;
-        drawScaledByHeight(farmHouseTex, 3, 13, 12);
+        boolean upgradedFarm = gameState.getFarmLevel() >= 2;
+        Texture farmHouseTex = upgradedFarm ? assets.farmHouseLevel2Texture : assets.farmHouseTexture;
+        int farmHouseTilesHigh = upgradedFarm ? 4 : 3; // niveau 2 affiché plus grand
+        drawScaledByHeight(farmHouseTex, farmHouseTilesHigh, 13, 12);
         drawScaledByHeight(assets.wellTexture, 3, 16, 5);
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
