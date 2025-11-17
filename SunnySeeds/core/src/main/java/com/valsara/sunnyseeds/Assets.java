@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.files.FileHandle;
 
 public class Assets {
@@ -43,6 +44,11 @@ public class Assets {
     public Texture carrotStage3LeftTexture;
     public Texture carrotStage3CenterTexture;
     public Texture carrotStage3RightTexture;
+    public Texture leaf1Texture;
+    public Texture leaf2Texture;
+    public Texture leaf3Texture;
+    public Texture leaf4Texture;
+    public Texture tumbleweedTexture;
     public Texture treeTexture;
     public Texture tree2Texture;
     public Texture rockbig1Texture;
@@ -64,6 +70,15 @@ public class Assets {
     public TextureRegion carrotStage2Idle;
     public TextureRegion carrotStage3Idle;
     public TextureRegion wheatDeadFrame;
+    public TextureRegion[] leafRegions;
+    public TextureRegion tumbleweedRegion;
+    public Music ambientMusic;
+    public Sound barnSelectSound;
+    public Sound homeSelectSound;
+    public Sound plantingSound;
+    public Sound wheatHarvestSound;
+    public Sound vegetableHarvestSound;
+    public Sound wellSound;
 
     public Assets() {
         grassTexture = new Texture(Gdx.files.internal("grass.png"));
@@ -99,12 +114,24 @@ public class Assets {
         carrotStage3LeftTexture = new Texture(Gdx.files.internal("carrot_3_left1.png"));
         carrotStage3CenterTexture = new Texture(Gdx.files.internal("carrot_3.png"));
         carrotStage3RightTexture = new Texture(Gdx.files.internal("carrot_3_right1.png"));
+        leaf1Texture = new Texture(Gdx.files.internal("leaf_1.png"));
+        leaf2Texture = new Texture(Gdx.files.internal("leaf_2.png"));
+        leaf3Texture = new Texture(Gdx.files.internal("leaf_3.png"));
+        leaf4Texture = new Texture(Gdx.files.internal("leaf_4.png"));
+        tumbleweedTexture = new Texture(Gdx.files.internal("tumbleweed.png"));
         treeTexture = new Texture(Gdx.files.internal("tree.png"));
         tree2Texture = new Texture(Gdx.files.internal("tree2.png"));
         rockbig1Texture = new Texture(Gdx.files.internal("rock_big1.png"));
         rockbig2Texture = new Texture(Gdx.files.internal("rock_big2.png"));
         SunnySeedsTexture = new Texture(Gdx.files.internal("SunnySeeds.png"));
         clickSound = loadClickSound();
+        ambientMusic = loadMusic("Song 1.wav");
+        barnSelectSound = loadSound("barn.wav");
+        homeSelectSound = loadSound("home.wav");
+        plantingSound = loadSound("planting.wav");
+        wheatHarvestSound = loadSound("wheat_harvestin.wav");
+        vegetableHarvestSound = loadSound("vegetable_harvestin.wav");
+        wellSound = loadSound("well.wav");
 
 
 
@@ -160,6 +187,14 @@ public class Assets {
         carrotStage3Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
 
         wheatDeadFrame = new TextureRegion(wheatDeadTexture);
+
+        leafRegions = new TextureRegion[] {
+                new TextureRegion(leaf1Texture),
+                new TextureRegion(leaf2Texture),
+                new TextureRegion(leaf3Texture),
+                new TextureRegion(leaf4Texture)
+        };
+        tumbleweedRegion = new TextureRegion(tumbleweedTexture);
     }
 
     public void dispose() {
@@ -196,9 +231,23 @@ public class Assets {
         carrotStage3LeftTexture.dispose();
         carrotStage3CenterTexture.dispose();
         carrotStage3RightTexture.dispose();
+        leaf1Texture.dispose();
+        leaf2Texture.dispose();
+        leaf3Texture.dispose();
+        leaf4Texture.dispose();
+        tumbleweedTexture.dispose();
         if (clickSound != null) {
             clickSound.dispose();
         }
+        if (ambientMusic != null) {
+            ambientMusic.dispose();
+        }
+        disposeSound(barnSelectSound);
+        disposeSound(homeSelectSound);
+        disposeSound(plantingSound);
+        disposeSound(wheatHarvestSound);
+        disposeSound(vegetableHarvestSound);
+        disposeSound(wellSound);
     }
 
     private Sound loadClickSound() {
@@ -210,5 +259,35 @@ public class Assets {
         }
         Gdx.app.log("Assets", "No click sound found (expected one of click.mp3|click.wav|click.ogg).");
         return null;
+    }
+
+    private Music loadMusic(String fileName) {
+        try {
+            FileHandle handle = Gdx.files.internal(fileName);
+            if (handle.exists()) {
+                return Gdx.audio.newMusic(handle);
+            }
+        } catch (Exception e) {
+            Gdx.app.log("Assets", "Failed to load music: " + fileName);
+        }
+        return null;
+    }
+
+    private Sound loadSound(String fileName) {
+        try {
+            FileHandle handle = Gdx.files.internal(fileName);
+            if (handle.exists()) {
+                return Gdx.audio.newSound(handle);
+            }
+        } catch (Exception e) {
+            Gdx.app.log("Assets", "Failed to load sound: " + fileName);
+        }
+        return null;
+    }
+
+    private void disposeSound(Sound sound) {
+        if (sound != null) {
+            sound.dispose();
+        }
     }
 }

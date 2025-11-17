@@ -47,6 +47,10 @@ public class Well extends ABuilding {
         return (double) currentWater / (double) maxWater;
     }
 
+    public void setCurrentWater(int amount) {
+        currentWater = Math.max(0, Math.min(amount, maxWater));
+    }
+
     public void setGameState(GameState gameState) {
         this.gameState = gameState;
     }
@@ -92,6 +96,9 @@ public class Well extends ABuilding {
 
         currentWater -= amountToStore;
         barn.store(new ResourceStack(ResourceType.WATER, amountToStore));
+        if (gameState != null) {
+            gameState.playWellSound();
+        }
 
         return amountToStore;
     }

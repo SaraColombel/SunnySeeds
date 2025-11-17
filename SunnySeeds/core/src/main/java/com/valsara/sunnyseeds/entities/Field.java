@@ -176,6 +176,54 @@ public class Field extends ABuilding {
         return currentPlant;
     }
 
+    public FieldSaveData toSaveData(int colIndex, int rowIndex) {
+        FieldSaveData data = new FieldSaveData();
+        data.col = colIndex;
+        data.row = rowIndex;
+        data.waterLevel = waterLevel;
+        data.state = state;
+        data.cultivationState = cultivationState;
+        data.level = level;
+        data.upgradeCost = upgradeCost;
+        if (currentPlant != null) {
+            data.plantType = currentPlant.getProduceType();
+            data.plantElapsedTime = currentPlant.getElapsedTime();
+        }
+        return data;
+    }
+
+    public void applySaveData(FieldSaveData data) {
+        if (data == null) {
+            return;
+        }
+        this.waterLevel = Math.max(0, data.waterLevel);
+        this.state = data.state != null ? data.state : FieldState.DRY;
+        this.cultivationState = data.cultivationState != null ? data.cultivationState : CultivationState.EMPTY;
+
+        if (data.plantType != null && this.cultivationState == CultivationState.PLANTED) {
+            Plant plant = createPlant(data.plantType);
+            if (plant != null) {
+                plant.setElapsedTime(data.plantElapsedTime);
+                this.currentPlant = plant;
+                this.growthProgress = plant.getGrowthProgressRatio();
+            }
+        } else {
+            this.currentPlant = null;
+            this.growthProgress = 0.0;
+        }
+
+        setLevelAndUpgradeCost(data.level > 0 ? data.level : this.level,
+                data.upgradeCost > 0 ? data.upgradeCost : this.upgradeCost);
+    }
+
+    private Plant createPlant(ResourceType type) {
+        return switch (type) {
+            case WHEAT -> new Wheat();
+            case CARROT -> new Carrot();
+            default -> null;
+        };
+    }
+
     public FieldState getState() {
         return state;
     }
@@ -186,6 +234,18 @@ public class Field extends ABuilding {
 
     public int getWaterLevel() {
         return waterLevel;
+    }
+
+    public static class FieldSaveData {
+        public int col;
+        public int row;
+        public int waterLevel;
+        public FieldState state;
+        public CultivationState cultivationState;
+        public int level;
+        public int upgradeCost;
+        public ResourceType plantType;
+        public float plantElapsedTime;
     }
 
     // Attributs de classe (Field)
