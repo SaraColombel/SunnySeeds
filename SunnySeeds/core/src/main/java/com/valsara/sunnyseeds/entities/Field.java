@@ -282,6 +282,7 @@ public class Field extends ABuilding {
         addStateSpecificContent(uiStage);
 
         addUpgradeButton(uiStage);
+        addCloseButton(uiStage);
         uiStage.addActor(uiRoot);
     }
 
@@ -468,6 +469,23 @@ public class Field extends ABuilding {
                     uiStage.clear();
                     Field.this.renderUI(uiStage);
                 }
+            }
+        });
+    }
+
+    private void addCloseButton(Stage uiStage) {
+        Label closeLabel = new Label("X", new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
+        closeLabel.pack();
+        float padding = 12f;
+        float x = background.getWidth() - closeLabel.getWidth() - padding - 20f;
+        float y = background.getHeight() - closeLabel.getHeight() - padding - 35f;
+        closeLabel.setPosition(x, y);
+        uiRoot.addActor(closeLabel);
+
+        closeLabel.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x1, float y1) {
+                uiStage.clear();
             }
         });
     }
