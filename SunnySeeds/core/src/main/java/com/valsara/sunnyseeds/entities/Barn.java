@@ -17,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
+import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 public class Barn extends ABuilding {
 
@@ -171,7 +172,7 @@ public class Barn extends ABuilding {
 
         addHeader();
         addResourceList();
-        addUpgradeButton();
+        addUpgradeButton(uiStage);
 
         uiStage.addActor(uiRoot);
     }
@@ -315,11 +316,10 @@ public class Barn extends ABuilding {
      * en fonction du niveau de la grange.
      */
     private int getDisplayCapacity(ResourceType type) {
-        int levelMultiplier = Math.max(1, level);
         return switch (type) {
-            case MONEY -> 500 * levelMultiplier;
-            case WATER -> 200 * levelMultiplier;
-            default -> 100 * levelMultiplier;
+            case MONEY -> 500 + (level - 1) * 500;
+            case WATER -> 200 + (level - 1) * 300;
+            default -> 100 + (level - 1) * 100;
         };
     }
 
@@ -363,7 +363,7 @@ public class Barn extends ABuilding {
      * Ajoute le bouton d'amélioration de la grange, avec son prix et son
      * comportement.
      */
-    private void addUpgradeButton() {
+    private void addUpgradeButton(Stage uiStage) {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
 
@@ -404,8 +404,18 @@ public class Barn extends ABuilding {
         upgradeBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                upgrade();
-                priceLabel.setText(String.valueOf(getUpgradeCost()));
+                int cost = getUpgradeCost();
+                int money = getQuantity(ResourceType.MONEY);
+                if (money < cost) {
+                    MessageOverlay.show(uiStage, "Pas assez de pièces", false, mediumFont);
+                    return;
+                }
+                remove(ResourceType.MONEY, cost);
+                if (upgrade()) {
+                    MessageOverlay.show(uiStage, "Grange améliorée", true, mediumFont);
+                    uiStage.clear();
+                    Barn.this.renderUI(uiStage);
+                }
             }
         });
     }

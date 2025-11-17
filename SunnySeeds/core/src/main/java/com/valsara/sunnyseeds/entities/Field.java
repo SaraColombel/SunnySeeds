@@ -13,6 +13,9 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
+import com.valsara.sunnyseeds.ui.MessageOverlay;
+import com.valsara.sunnyseeds.entities.ResourceType;
+import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 import java.util.*;
 import java.util.function.Supplier;
@@ -278,7 +281,7 @@ public class Field extends ABuilding {
 
         addStateSpecificContent(uiStage);
 
-        addUpgradeButton();
+        addUpgradeButton(uiStage);
         uiStage.addActor(uiRoot);
     }
 
@@ -419,7 +422,7 @@ public class Field extends ABuilding {
     }
 
     // 6. Bouton d’upgrade
-    private void addUpgradeButton() {
+    private void addUpgradeButton(Stage uiStage) {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
 
@@ -451,8 +454,20 @@ public class Field extends ABuilding {
         upgradeBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                upgrade();
-                priceLabel.setText(String.valueOf(getUpgradeCost()));
+                Barn barn = gameState != null ? gameState.getBarn() : null;
+                int cost = getUpgradeCost();
+
+                if (barn == null || barn.getQuantity(ResourceType.MONEY) < cost) {
+                    MessageOverlay.show(uiStage, "Pas assez de pièces", false, boldFont);
+                    return;
+                }
+
+                barn.remove(ResourceType.MONEY, cost);
+                if (upgrade()) {
+                    MessageOverlay.show(uiStage, "Champ amélioré", true, boldFont);
+                    uiStage.clear();
+                    Field.this.renderUI(uiStage);
+                }
             }
         });
     }
@@ -613,6 +628,25 @@ public class Field extends ABuilding {
             return;
         }
 
+        Barn barn = gameState.getBarn();
+        if (barn != null) {
+            int seedCost = plant.getPlantingSeedCost();
+            int moneyCost = plant.getPlantingMoneyCost();
+            ResourceType seedType = plant.getSeedType();
+
+            if (barn.getQuantity(seedType) < seedCost) {
+                MessageOverlay.show(uiStage, "Pas assez de graines", false, mediumFont);
+                return;
+            }
+            if (barn.getQuantity(ResourceType.MONEY) < moneyCost) {
+                MessageOverlay.show(uiStage, "Pas assez de pièces", false, mediumFont);
+                return;
+            }
+
+            barn.remove(seedType, seedCost);
+            barn.remove(ResourceType.MONEY, moneyCost);
+        }
+
         gameState.plantOnField(col, row, plant);
         Gdx.app.log("Field", "Plantation de " + plant.getName() + " démarrée.");
 
@@ -681,6 +715,12 @@ public class Field extends ABuilding {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 if (gameState != null) {
+                    Barn barn = gameState.getBarn();
+                    int cost = MAX_WATER - waterLevel;
+                    if (barn != null && barn.getQuantity(ResourceType.WATER) < cost) {
+                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, mediumFont);
+                        return;
+                    }
                     gameState.waterField(col, row);
                     Gdx.app.log("Field", "Arroser cliqué -> field[" + col + "][" + row + "]");
                 } else {
@@ -853,6 +893,12 @@ public class Field extends ABuilding {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 if (gameState != null) {
+                    Barn barn = gameState.getBarn();
+                    int cost = MAX_WATER - waterLevel;
+                    if (barn != null && barn.getQuantity(ResourceType.WATER) < cost) {
+                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, mediumFont);
+                        return;
+                    }
                     gameState.waterField(col, row);
                 }
                 uiStage.clear();
