@@ -275,7 +275,7 @@ public class Field extends ABuilding {
 
         // textures communes
         waterTex = new Texture(Gdx.files.internal("Figma/icon/water.png"));
-        seedTex = new Texture(Gdx.files.internal("Figma/seed.png"));
+        seedTex = new Texture(Gdx.files.internal("Figma/icon/wheat_seed.png"));
         coinTex = new Texture(Gdx.files.internal("Figma/icon/coin.png"));
         cropBgTex = new Texture(Gdx.files.internal("Figma/field_row.png"));
 
