@@ -179,7 +179,7 @@ public class Barn extends ABuilding {
     private void initTextures() {
         rowBgTex = new Texture(Gdx.files.internal("Figma/barnBg.png"));
         coinTex = new Texture(Gdx.files.internal("Figma/icon/coin.png"));
-        seedTex = new Texture(Gdx.files.internal("Figma/seed.png"));
+        seedTex = new Texture(Gdx.files.internal("Figma/icon/wheat_seed.png"));
         wheatIconTex = new Texture(Gdx.files.internal("Figma/icon/wheat_icon.png"));
         carrotIconTex = new Texture(Gdx.files.internal("Figma/icon/carrot_icon.png"));
         waterIconTex = new Texture(Gdx.files.internal("Figma/icon/water.png"));
