@@ -666,7 +666,7 @@ public class Field extends ABuilding {
 
         float consRowY = consTitle.getY() - 35;
 
-        int waterPerMin = (currentPlant != null)
+        int waterPerHour = (currentPlant != null)
                 ? currentPlant.getWaterConsumptionPerHour()
                 : 0;
 
@@ -675,44 +675,83 @@ public class Field extends ABuilding {
         uiRoot.addActor(waterIconLocal);
 
         Label consValue = new Label(
-                waterPerMin + "/heure",
+                waterPerHour + "/h",
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
         consValue.setPosition(
                 waterIconLocal.getX() + waterIconLocal.getWidth() + 7,
                 consRowY + 8);
         uiRoot.addActor(consValue);
 
-        // --- Bouton croix rouge au centre ---
-        Texture cancelTex = new Texture(Gdx.files.internal("Figma/button/cancel.png")); // mets le bon path
+        // -------------------------------------------------------------------------
+        // --- BOUTONS RÉCOLTER + CANCEL SUR LA MÊME LIGNE ---
+        // -------------------------------------------------------------------------
+        boolean canHarvestNow = canHarvest();
+
+        Texture recolterTex = new Texture(Gdx.files.internal(
+                canHarvestNow
+                        ? "Figma/button/recolter.png"
+                        : "Figma/button/cantrecolter.png"));
+        Image recolterBg = new Image(recolterTex);
+
+        Texture cancelTex = new Texture(Gdx.files.internal("Figma/button/cancel.png"));
         Image cancelBg = new Image(cancelTex);
-        float cancelScale = 0.7f;
-        cancelBg.setSize(cancelBg.getWidth() * cancelScale, cancelBg.getHeight() * cancelScale);
-        cancelBg.setPosition(centerX - cancelBg.getWidth() / 2f, consRowY - 85);
+
+        float buttonScale = 0.7f;
+        recolterBg.setSize(recolterBg.getWidth() * buttonScale, recolterBg.getHeight() * buttonScale);
+        cancelBg.setSize(cancelBg.getWidth() * buttonScale, cancelBg.getHeight() * buttonScale);
+
+        float btnY = consRowY - 85;
+        float spacing = 10f;
+        float totalWidth = recolterBg.getWidth() + spacing + cancelBg.getWidth();
+        float startX = centerX - totalWidth / 2f;
+
+        recolterBg.setPosition(startX, btnY);
+        cancelBg.setPosition(startX + recolterBg.getWidth() + spacing, btnY);
+
+        uiRoot.addActor(recolterBg);
         uiRoot.addActor(cancelBg);
 
+        // Action Récolter (active seulement si prêt)
+        if (canHarvestNow) {
+            recolterBg.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    if (gameState != null) {
+                        gameState.harvestField(col, row);
+                    }
+                    uiStage.clear();
+                    Field.this.renderUI(uiStage);
+                }
+            });
+        } else {
+            recolterBg.setTouchable(Touchable.disabled);
+        }
+
+        // Action Cancel
         cancelBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                // Annuler la plantation
                 currentPlant = null;
                 cultivationState = CultivationState.EMPTY;
-                growthProgress = 0.0;
+                growthProgress = 0.0f;
 
                 uiStage.clear();
                 Field.this.renderUI(uiStage);
             }
         });
 
-        // --- Bouton "Arroser" comme sur le mock ---
+        // -------------------------------------------------------------------------
+        // --- BOUTON ARROSER ---
+        // -------------------------------------------------------------------------
         Texture arroserTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
         Image arroserBg = new Image(arroserTex);
 
         float btnScale = 0.7f;
         arroserBg.setSize(arroserBg.getWidth() * btnScale, arroserBg.getHeight() * btnScale);
 
-        float btnY = cancelBg.getY() - 80;
-        float btnX = centerX - arroserBg.getWidth() / 2f;
-        arroserBg.setPosition(btnX, btnY);
+        float btnY2 = btnY - 80;
+        float btnX2 = centerX - arroserBg.getWidth() / 2f;
+        arroserBg.setPosition(btnX2, btnY2);
         uiRoot.addActor(arroserBg);
 
         Label arroserLabel = new Label(
@@ -720,8 +759,8 @@ public class Field extends ABuilding {
                 new Label.LabelStyle(boldFont, Color.valueOf("30475A")));
         arroserLabel.pack();
         arroserLabel.setPosition(
-                btnX + 65,
-                btnY + (arroserBg.getHeight() - arroserLabel.getHeight()) / 2f);
+                btnX2 + 65,
+                btnY2 + (arroserBg.getHeight() - arroserLabel.getHeight()) / 2f);
         arroserLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(arroserLabel);
 
@@ -730,7 +769,7 @@ public class Field extends ABuilding {
         Image waterIconBtn = createSmallIcon(waterTex);
         waterIconBtn.setPosition(
                 arroserLabel.getX() + arroserLabel.getWidth() + 20,
-                btnY + (arroserBg.getHeight() - waterIconBtn.getHeight()) / 2f);
+                btnY2 + (arroserBg.getHeight() - waterIconBtn.getHeight()) / 2f);
         waterIconBtn.setTouchable(Touchable.disabled);
         uiRoot.addActor(waterIconBtn);
 
@@ -740,7 +779,7 @@ public class Field extends ABuilding {
         waterCostLabel.pack();
         waterCostLabel.setPosition(
                 waterIconBtn.getX() + waterIconBtn.getWidth() + 10,
-                btnY + (arroserBg.getHeight() - waterCostLabel.getHeight()) / 2f);
+                btnY2 + (arroserBg.getHeight() - waterCostLabel.getHeight()) / 2f);
         waterCostLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(waterCostLabel);
         waterButtonCostLabel = waterCostLabel;
