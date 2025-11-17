@@ -8,23 +8,31 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
+import com.valsara.sunnyseeds.logic.GameState;
 
 public class FarmHouse extends ABuilding {
     private Map<ResourceType, Integer> buyPrices;
     private Map<ResourceType, Integer> sellPrices;
+    private GameState gameState;
 
     public FarmHouse(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel) {
         super("Farm House", tileX, tileY, tileWidth, tileHeight, maxLevel, 350);
         this.buyPrices = new EnumMap<>(ResourceType.class);
         this.sellPrices = new EnumMap<>(ResourceType.class);
         initDefaultPrices();
+    }
+
+    public void setGameState(GameState gameState) {
+        this.gameState = gameState;
     }
 
     private void initDefaultPrices() {
@@ -235,7 +243,9 @@ public class FarmHouse extends ABuilding {
         centerLabelHorizontally(title, background.getHeight() - 120);
         uiRoot.addActor(title);
 
-        levelLabel = new Label("Level " + level + " --> " + (level + 1),
+        String nextLevelText = level < getMaxLevel() ? ("Level " + level + " --> " + (level + 1))
+                : ("Level " + level);
+        levelLabel = new Label(nextLevelText,
                 new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
         levelLabel.setAlignment(Align.center);
         centerLabelHorizontally(levelLabel, background.getHeight() - 170);
@@ -244,7 +254,8 @@ public class FarmHouse extends ABuilding {
 
     // Ajout de l'image farmhouse niveau 2
     private void addHouse() {
-        house = new Image(new Texture(Gdx.files.internal("Figma/farmhouse2.png")));
+        String housePath = level >= 2 ? "Figma/farmhouse2.png" : "Figma/farmhouse1.png";
+        house = new Image(new Texture(Gdx.files.internal(housePath)));
         house.setSize(house.getWidth() * 0.5f, house.getHeight() * 0.5f);
         house.setPosition(
                 (background.getWidth() - house.getWidth()) / 2f + CONTENT_CENTER_OFFSET_X,
@@ -282,6 +293,8 @@ public class FarmHouse extends ABuilding {
         millLabel = new Label("Moulin", new Label.LabelStyle(smallFont, Color.valueOf("5B4B3B")));
         millLabel.setPosition(millIcon.getX() + millIcon.getWidth() + 10, millY - 5);
         uiRoot.addActor(millLabel);
+
+        refreshUnlockables();
     }
 
     // Bouton d'upgrade
@@ -317,12 +330,16 @@ public class FarmHouse extends ABuilding {
         priceLabel.setPosition(coinIcon.getX() + coinIcon.getWidth() + 10,
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
+        refreshPriceLabel();
 
         upgradeBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                upgrade();
-                priceLabel.setText(String.valueOf(getUpgradeCost()));
+                if (upgrade()) {
+                    refreshLevelTexts();
+                    refreshHouseTexture();
+                    refreshPriceLabel();
+                }
             }
         });
     }
@@ -339,6 +356,80 @@ public class FarmHouse extends ABuilding {
         label.pack();
         float centeredX = (background.getWidth() - label.getWidth()) / 2f + CONTENT_CENTER_OFFSET_X;
         label.setPosition(centeredX, y);
+    }
+
+    @Override
+    public boolean upgrade() {
+        if (level >= getMaxLevel()) {
+            return false;
+        }
+        if (gameState == null) {
+            System.out.println("Impossible d'améliorer : gameState manquant");
+            return false;
+        }
+        Barn barn = gameState.getBarn();
+        int cost = getUpgradeCost();
+        int money = barn.getQuantity(ResourceType.MONEY);
+        if (money < cost) {
+            System.out.println("Pas assez de pièces (" + money + "/" + cost + ")");
+            return false;
+        }
+
+        barn.remove(ResourceType.MONEY, cost);
+        boolean upgraded = super.upgrade();
+        if (upgraded) {
+            System.out.println("FarmHouse améliorée au niveau " + level + " (-" + cost + " pièces)");
+            refreshUnlockables();
+        }
+        return upgraded;
+    }
+
+    private void refreshLevelTexts() {
+        if (levelLabel != null) {
+            String text = level < getMaxLevel() ? ("Level " + level + " --> " + (level + 1)) : ("Level " + level);
+            levelLabel.setText(text);
+        }
+    }
+
+    private void refreshHouseTexture() {
+        if (house == null) {
+            return;
+        }
+        String path = level >= 2 ? "Figma/farmhouse2.png" : "Figma/farmhouse1.png";
+        house.setDrawable(new TextureRegionDrawable(new TextureRegion(new Texture(Gdx.files.internal(path)))));
+    }
+
+    private void refreshPriceLabel() {
+        if (priceLabel == null) {
+            return;
+        }
+        if (level >= getMaxLevel()) {
+            priceLabel.setText("MAX");
+        } else {
+            priceLabel.setText(String.valueOf(getUpgradeCost()));
+        }
+    }
+
+    private void refreshUnlockables() {
+        boolean unlocked = level >= 2;
+        float alpha = unlocked ? 1f : 0.35f;
+
+        if (carrotIcon != null) {
+            Color c = carrotIcon.getColor();
+            carrotIcon.setColor(c.r, c.g, c.b, alpha);
+        }
+        if (millIcon != null) {
+            Color c = millIcon.getColor();
+            millIcon.setColor(c.r, c.g, c.b, alpha);
+        }
+        if (carrotLabel != null) {
+            carrotLabel.setText(unlocked ? "Carottes" : "Carottes (Niv.2)");
+            carrotLabel.setColor(carrotLabel.getColor().r, carrotLabel.getColor().g, carrotLabel.getColor().b, alpha);
+        }
+        if (millLabel != null) {
+            millLabel.setText(unlocked ? "Moulin" : "Moulin (Niv.2)");
+            millLabel.setColor(millLabel.getColor().r, millLabel.getColor().g, millLabel.getColor().b, alpha);
+        }
     }
 
 }

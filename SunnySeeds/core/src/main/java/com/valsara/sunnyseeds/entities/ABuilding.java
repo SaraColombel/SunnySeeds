@@ -47,6 +47,10 @@ public abstract class ABuilding implements IInspectable {
         return isSelected;
     }
 
+    public int getMaxLevel() {
+        return maxLevel;
+    }
+
     public int getId() {
         return id;
     }
