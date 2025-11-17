@@ -19,6 +19,7 @@ import java.util.Iterator;
 import java.util.List;
 
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
@@ -58,19 +59,23 @@ public class GameScreen implements Screen {
     private static final float WIND_MIN_SCALE = 0.05f; // ajustable par la suite
     private static final float WIND_MAX_SCALE = 0.1f; // ajustable par la suite
     private static final float WIND_AREA_HEIGHT = Constants.MAP_HEIGHT * Constants.TILE_SIZE;
-    private static final float RAIN_DURATION_MIN = 30f * 60f;
-    private static final float RAIN_DURATION_MAX = 90f * 60f;
+    // Durée visée : 30 à 90 minutes in‑game.
+    // Avec TIME_SPEED = 60 (1s IRL = 1 min IG), cela donne 30 à 90 secondes réelles.
+    private static final float RAIN_DURATION_MIN = 30f;
+    private static final float RAIN_DURATION_MAX = 90f;
     private static final float RAIN_GAP_MIN = 600f;
     private static final float RAIN_GAP_MAX = 1800f;
     private static final float RAIN_SPAWN_RATE = 45f;
     private static final float RAIN_DROP_MIN_SPEED = 620f;
     private static final float RAIN_DROP_MAX_SPEED = 900f;
-    private static final float RAIN_DROP_SCALE = 0.2f; // images 5x trop grandes
-    private static final float RAIN_SPLASH_SCALE = 0.2f;
+    private static final float RAIN_DROP_SCALE = 0.08f; // visuellement plus fin
+    private static final float RAIN_SPLASH_SCALE = 0.1f; // moitié des précédents
+    private static final float RAIN_SPLASH_AMBIENT_RATE = 14f; // splash décoratifs plus nombreux
     private static final float STORM_DURATION_MIN = 5f * 60f;
     private static final float STORM_DURATION_MAX = 12f * 60f;
-    private static final float STORM_COOLDOWN_MIN = 20f * 60f;
-    private static final float STORM_COOLDOWN_MAX = 50f * 60f;
+    // Cooldown exprimé en secondes réelles (1s IRL = 1 min IG) pour coïncider avec la durée de la pluie
+    private static final float STORM_COOLDOWN_MIN = 20f;
+    private static final float STORM_COOLDOWN_MAX = 50f;
     private static final float LIGHTNING_INTERVAL_MIN = 0.25f;
     private static final float LIGHTNING_INTERVAL_MAX = 0.9f;
     private static final float LIGHTNING_SCALE = 0.8f;
@@ -85,6 +90,7 @@ public class GameScreen implements Screen {
     private float stormTimer = 0f;
     private float stormCooldown = randRange(STORM_COOLDOWN_MIN, STORM_COOLDOWN_MAX);
     private float lightningTimer = 0f;
+    private float splashSpawnAccumulator = 0f;
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -461,6 +467,7 @@ public class GameScreen implements Screen {
             rainTimer -= scaledDelta;
             handleStormLogic(scaledDelta);
             spawnRainDrops(scaledDelta);
+            spawnAmbientSplashes(scaledDelta);
             if (rainTimer <= 0f) {
                 stopRain();
             }
@@ -530,8 +537,9 @@ public class GameScreen implements Screen {
             rainSpawnAccumulator -= 1f;
             float x = randRange(0f, Constants.MAP_WIDTH * Constants.TILE_SIZE);
             float y = Constants.MAP_HEIGHT * Constants.TILE_SIZE + randRange(20f, 140f);
-            float speed = randRange(RAIN_DROP_MIN_SPEED, RAIN_DROP_MAX_SPEED);
-            rainDrops.add(new RainDrop(x, y, speed));
+            float speedY = randRange(RAIN_DROP_MIN_SPEED, RAIN_DROP_MAX_SPEED);
+            float speedX = -randRange(140f, 240f); // vent dominant vers la gauche
+            rainDrops.add(new RainDrop(x, y, speedX, speedY));
         }
     }
 
@@ -571,6 +579,19 @@ public class GameScreen implements Screen {
 
     private void spawnSplash(float x, float y) {
         if (assets.rainSplashAnimation != null) {
+            rainSplashes.add(new RainSplash(x, y));
+        }
+    }
+
+    private void spawnAmbientSplashes(float delta) {
+        if (!raining || assets.rainSplashAnimation == null) {
+            return;
+        }
+        splashSpawnAccumulator += delta * RAIN_SPLASH_AMBIENT_RATE;
+        while (splashSpawnAccumulator >= 1f) {
+            splashSpawnAccumulator -= 1f;
+            float x = randRange(0f, Constants.MAP_WIDTH * Constants.TILE_SIZE);
+            float y = randRange(0f, Constants.MAP_HEIGHT * Constants.TILE_SIZE * 0.4f);
             rainSplashes.add(new RainSplash(x, y));
         }
     }
@@ -617,7 +638,7 @@ public class GameScreen implements Screen {
             }
             float w = region.getRegionWidth() * RAIN_DROP_SCALE;
             float h = region.getRegionHeight() * RAIN_DROP_SCALE;
-            batch.draw(region, drop.x, drop.y, w, h);
+            batch.draw(region, drop.x, drop.y, w / 2f, h / 2f, w, h, 1f, 1f, drop.angleDeg);
         }
         for (RainSplash splash : rainSplashes) {
             TextureRegion frame = assets.rainSplashAnimation.getKeyFrame(splash.stateTime, false);
@@ -640,16 +661,21 @@ public class GameScreen implements Screen {
     private static class RainDrop {
         float x;
         float y;
-        final float speed;
+        final float speedX;
+        final float speedY;
+        final float angleDeg;
 
-        RainDrop(float x, float y, float speed) {
+        RainDrop(float x, float y, float speedX, float speedY) {
             this.x = x;
             this.y = y;
-            this.speed = speed;
+            this.speedX = speedX;
+            this.speedY = speedY;
+            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees;
         }
 
         void update(float delta) {
-            y -= speed * delta;
+            x += speedX * delta;
+            y -= speedY * delta;
         }
     }
 
@@ -699,7 +725,12 @@ public class GameScreen implements Screen {
 
     // ---------- Effets de vent (feuilles) ----------
     private void updateWind(float delta) {
-        windSpawnTimer -= delta;
+        float scaledDelta = delta * gameState.getTimeScale();
+        if (scaledDelta <= 0f) {
+            return;
+        }
+
+        windSpawnTimer -= scaledDelta;
         while (windSpawnTimer <= 0f) {
             spawnWindSprite();
             windSpawnTimer += randRange(WIND_MIN_SPAWN, WIND_MAX_SPAWN);
@@ -708,7 +739,7 @@ public class GameScreen implements Screen {
         Iterator<WindSprite> it = windSprites.iterator();
         while (it.hasNext()) {
             WindSprite sprite = it.next();
-            sprite.update(delta);
+            sprite.update(scaledDelta);
             if (sprite.isOffscreen()) {
                 it.remove();
             }
