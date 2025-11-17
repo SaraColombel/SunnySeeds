@@ -79,6 +79,11 @@ public class Assets {
     public Sound wheatHarvestSound;
     public Sound vegetableHarvestSound;
     public Sound wellSound;
+    public Sound wateringSound;
+    public Sound wellSelectSound;
+    public Sound upgradeSound;
+    public Sound buySound;
+    public Sound sellSound;
 
     public Assets() {
         grassTexture = new Texture(Gdx.files.internal("grass.png"));
@@ -132,6 +137,11 @@ public class Assets {
         wheatHarvestSound = loadSound("wheat_harvestin.wav");
         vegetableHarvestSound = loadSound("vegetable_harvestin.wav");
         wellSound = loadSound("well.wav");
+        wateringSound = loadSound("watering.wav");
+        wellSelectSound = loadSound("well_selected.wav");
+        upgradeSound = loadSound("upgrade.wav");
+        buySound = loadSound("buy.wav");
+        sellSound = loadSound("sell.wav");
 
 
 
@@ -248,6 +258,11 @@ public class Assets {
         disposeSound(wheatHarvestSound);
         disposeSound(vegetableHarvestSound);
         disposeSound(wellSound);
+        disposeSound(wateringSound);
+        disposeSound(wellSelectSound);
+        disposeSound(upgradeSound);
+        disposeSound(buySound);
+        disposeSound(sellSound);
     }
 
     private Sound loadClickSound() {

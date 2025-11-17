@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
 
 import java.util.Random;
@@ -29,6 +30,7 @@ import com.valsara.sunnyseeds.entities.Barn;
 import com.valsara.sunnyseeds.entities.FarmHouse;
 import com.valsara.sunnyseeds.entities.Field;
 import com.valsara.sunnyseeds.entities.ResourceType;
+import com.valsara.sunnyseeds.entities.Well;
 import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.HUD;
 
@@ -43,15 +45,19 @@ public class GameScreen implements Screen {
     private HUD hud;
     private static final int CROP_BLOCK_WIDTH_TILES = 1;
     private static final int CROP_BLOCK_HEIGHT_TILES = 1;
+    private float musicVolume = 1f;
+    private float sfxVolume = 1f;
+    private boolean timePaused = false;
+    private float prevTimeScale = 1f;
     private final List<WindSprite> windSprites = new ArrayList<>();
     private final Random windRandom = new Random();
     private float windSpawnTimer = 0f;
-    private static final float WIND_MIN_SPAWN = 1.5f;
-    private static final float WIND_MAX_SPAWN = 3.5f;
-    private static final float WIND_MIN_SPEED = 60f;
-    private static final float WIND_MAX_SPEED = 110f;
-    private static final float WIND_MIN_SCALE = 0.25f; // ajustable par la suite
-    private static final float WIND_MAX_SCALE = 0.45f; // ajustable par la suite
+    private static final float WIND_MIN_SPAWN = 0.08f;
+    private static final float WIND_MAX_SPAWN = 0.2f;
+    private static final float WIND_MIN_SPEED = 130f;
+    private static final float WIND_MAX_SPEED = 220f;
+    private static final float WIND_MIN_SCALE = 0.05f; // ajustable par la suite
+    private static final float WIND_MAX_SCALE = 0.1f; // ajustable par la suite
     private static final float WIND_AREA_HEIGHT = Constants.MAP_HEIGHT * Constants.TILE_SIZE;
 
     public GameScreen(Main game, Assets assets) {
@@ -61,6 +67,7 @@ public class GameScreen implements Screen {
         this.batch = game.getBatch();
         this.gameState = new GameState();
         this.gameState.setAssets(assets);
+        this.gameState.setSfxVolume(sfxVolume);
     }
 
     @Override
@@ -152,6 +159,7 @@ public class GameScreen implements Screen {
     }
 
     private void handleInput() {
+        handleSpacePause();
         if (Gdx.input.justTouched()) {
             playClickSound();
 
@@ -188,6 +196,19 @@ public class GameScreen implements Screen {
         }
     }
 
+    private void handleSpacePause() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+            if (timePaused) {
+                gameState.setTimeScale(prevTimeScale > 0f ? prevTimeScale : 1f);
+                timePaused = false;
+            } else {
+                prevTimeScale = gameState.getTimeScale();
+                gameState.setTimeScale(0f);
+                timePaused = true;
+            }
+        }
+    }
+
     private void playClickSound() {
         if (assets.clickSound != null) {
             assets.clickSound.play();
@@ -204,6 +225,7 @@ public class GameScreen implements Screen {
     private void startAmbientMusic() {
         if (assets.ambientMusic != null) {
             assets.ambientMusic.setLooping(true);
+            assets.ambientMusic.setVolume(musicVolume);
             if (!assets.ambientMusic.isPlaying()) {
                 assets.ambientMusic.play();
             }
@@ -216,11 +238,15 @@ public class GameScreen implements Screen {
         }
         if (building instanceof Barn) {
             if (assets.barnSelectSound != null) {
-                assets.barnSelectSound.play();
+                assets.barnSelectSound.play(sfxVolume);
             }
         } else if (building instanceof FarmHouse) {
             if (assets.homeSelectSound != null) {
-                assets.homeSelectSound.play();
+                assets.homeSelectSound.play(sfxVolume);
+            }
+        } else if (building instanceof Well) {
+            if (assets.wellSelectSound != null) {
+                assets.wellSelectSound.play(sfxVolume);
             }
         }
     }
@@ -274,6 +300,26 @@ public class GameScreen implements Screen {
         if (assets.ambientMusic != null && assets.ambientMusic.isPlaying()) {
             assets.ambientMusic.stop();
         }
+    }
+
+    public void setMusicVolume(float volume) {
+        this.musicVolume = clamp01(volume);
+        if (assets.ambientMusic != null) {
+            assets.ambientMusic.setVolume(this.musicVolume);
+        }
+    }
+
+    public void setSfxVolume(float volume) {
+        this.sfxVolume = clamp01(volume);
+        gameState.setSfxVolume(this.sfxVolume);
+    }
+
+    public float getMusicVolume() {
+        return musicVolume;
+    }
+
+    public float getSfxVolume() {
+        return sfxVolume;
     }
 
     private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {
@@ -380,9 +426,9 @@ public class GameScreen implements Screen {
     // ---------- Effets de vent (feuilles / tumbleweed) ----------
     private void updateWind(float delta) {
         windSpawnTimer -= delta;
-        if (windSpawnTimer <= 0f) {
+        while (windSpawnTimer <= 0f) {
             spawnWindSprite();
-            windSpawnTimer = randRange(WIND_MIN_SPAWN, WIND_MAX_SPAWN);
+            windSpawnTimer += randRange(WIND_MIN_SPAWN, WIND_MAX_SPAWN);
         }
 
         Iterator<WindSprite> it = windSprites.iterator();
@@ -407,20 +453,20 @@ public class GameScreen implements Screen {
                 : assets.leafRegions[windRandom.nextInt(assets.leafRegions.length)];
 
         float scale = randRange(WIND_MIN_SCALE, WIND_MAX_SCALE);
-        float speed = tumbleweed ? randRange(WIND_MIN_SPEED * 0.6f, WIND_MAX_SPEED * 0.9f)
-                : randRange(WIND_MIN_SPEED, WIND_MAX_SPEED);
+        float speed = tumbleweed ? randRange(WIND_MIN_SPEED * 0.7f, WIND_MAX_SPEED)
+                : randRange(WIND_MIN_SPEED, WIND_MAX_SPEED * 1.1f);
         speed *= -1f; // droite -> gauche
 
-        float vy = tumbleweed ? randRange(-5f, 5f) : randRange(-10f, 10f);
-        float freqY = tumbleweed ? randRange(0.6f, 1.2f) : randRange(1.0f, 1.6f);
-        float ampY = tumbleweed ? randRange(1.5f, 4f) : randRange(2f, 6f);
-        float freqRot = tumbleweed ? randRange(2.4f, 3.4f) : randRange(1.4f, 2.6f);
-        float baseAngular = tumbleweed ? randRange(80f, 120f) : randRange(35f, 55f);
-        float extraAngular = tumbleweed ? randRange(20f, 40f) : randRange(60f, 120f);
+        float vy = tumbleweed ? randRange(-2f, 2f) : randRange(-1f, 1f);
+        float freqY = tumbleweed ? randRange(0.4f, 0.8f) : randRange(0.8f, 1.2f);
+        float ampY = tumbleweed ? randRange(0.3f, 1f) : randRange(0.6f, 1.6f);
+        float freqRot = tumbleweed ? randRange(2.4f, 3.6f) : randRange(1.6f, 2.8f);
+        float baseAngular = tumbleweed ? randRange(90f, 140f) : randRange(45f, 65f);
+        float extraAngular = tumbleweed ? randRange(15f, 30f) : randRange(70f, 130f);
 
         float startX = Constants.MAP_WIDTH * Constants.TILE_SIZE + region.getRegionWidth() * scale + 10f;
         float startY = tumbleweed
-                ? randRange(0f, Constants.TILE_SIZE * 2f)
+                ? randRange(0f, Constants.TILE_SIZE * 1.2f)
                 : randRange(0f, WIND_AREA_HEIGHT - region.getRegionHeight() * scale);
 
         windSprites.add(new WindSprite(region, startX, startY, speed, vy, freqY, ampY, freqRot, baseAngular,
@@ -429,6 +475,10 @@ public class GameScreen implements Screen {
 
     private float randRange(float min, float max) {
         return min + (float) Math.random() * (max - min);
+    }
+
+    private float clamp01(float v) {
+        return Math.max(0f, Math.min(1f, v));
     }
 
     private static class WindSprite {
