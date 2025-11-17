@@ -48,17 +48,43 @@ public class GameScreen implements Screen {
     private float musicVolume = 1f;
     private float sfxVolume = 1f;
     private boolean timePaused = false;
-    private float prevTimeScale = 1f;
     private final List<WindSprite> windSprites = new ArrayList<>();
     private final Random windRandom = new Random();
     private float windSpawnTimer = 0f;
-    private static final float WIND_MIN_SPAWN = 0.08f;
-    private static final float WIND_MAX_SPAWN = 0.2f;
+    private static final float WIND_MIN_SPAWN = 0.15f;
+    private static final float WIND_MAX_SPAWN = 0.4f;
     private static final float WIND_MIN_SPEED = 130f;
     private static final float WIND_MAX_SPEED = 220f;
     private static final float WIND_MIN_SCALE = 0.05f; // ajustable par la suite
     private static final float WIND_MAX_SCALE = 0.1f; // ajustable par la suite
     private static final float WIND_AREA_HEIGHT = Constants.MAP_HEIGHT * Constants.TILE_SIZE;
+    private static final float RAIN_DURATION_MIN = 30f * 60f;
+    private static final float RAIN_DURATION_MAX = 90f * 60f;
+    private static final float RAIN_GAP_MIN = 600f;
+    private static final float RAIN_GAP_MAX = 1800f;
+    private static final float RAIN_SPAWN_RATE = 45f;
+    private static final float RAIN_DROP_MIN_SPEED = 620f;
+    private static final float RAIN_DROP_MAX_SPEED = 900f;
+    private static final float RAIN_DROP_SCALE = 0.2f; // images 5x trop grandes
+    private static final float RAIN_SPLASH_SCALE = 0.2f;
+    private static final float STORM_DURATION_MIN = 5f * 60f;
+    private static final float STORM_DURATION_MAX = 12f * 60f;
+    private static final float STORM_COOLDOWN_MIN = 20f * 60f;
+    private static final float STORM_COOLDOWN_MAX = 50f * 60f;
+    private static final float LIGHTNING_INTERVAL_MIN = 0.25f;
+    private static final float LIGHTNING_INTERVAL_MAX = 0.9f;
+    private static final float LIGHTNING_SCALE = 0.8f;
+    private final List<RainDrop> rainDrops = new ArrayList<>();
+    private final List<RainSplash> rainSplashes = new ArrayList<>();
+    private final List<Lightning> lightnings = new ArrayList<>();
+    private boolean raining = false;
+    private boolean storming = false;
+    private float rainTimer = 0f;
+    private float nextRainTimer = randRange(RAIN_GAP_MIN, RAIN_GAP_MAX);
+    private float rainSpawnAccumulator = 0f;
+    private float stormTimer = 0f;
+    private float stormCooldown = randRange(STORM_COOLDOWN_MIN, STORM_COOLDOWN_MAX);
+    private float lightningTimer = 0f;
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -75,6 +101,7 @@ public class GameScreen implements Screen {
         // gameState.update(delta);
         handleInput();
         gameState.update(delta);
+        updateWeather(delta);
         updateWind(delta);
         Barn barn = gameState.getBarn();
         hud.update(
@@ -91,7 +118,7 @@ public class GameScreen implements Screen {
 
         camera.update();
         batch.setProjectionMatrix(camera.combined);
-        float light = getWorldLightMultiplier();
+        float light = getWorldLightMultiplier() * getWeatherLightMultiplier();
         batch.setColor(light, light, light, 1f);
 
         batch.begin();
@@ -147,6 +174,7 @@ public class GameScreen implements Screen {
         drawScaledByHeight(assets.treeTexture, 4, 17, 13);
         drawScaledByHeight(assets.tree2Texture, 5, 2, 4);
         drawScaledByHeight(assets.rockbig1Texture, 2, 28, 2);
+        drawWeatherSprites(delta);
         drawWindSprites(delta);
 
         batch.end();
@@ -199,10 +227,9 @@ public class GameScreen implements Screen {
     private void handleSpacePause() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             if (timePaused) {
-                gameState.setTimeScale(prevTimeScale > 0f ? prevTimeScale : 1f);
+                gameState.setTimeScale(1f);
                 timePaused = false;
             } else {
-                prevTimeScale = gameState.getTimeScale();
                 gameState.setTimeScale(0f);
                 timePaused = true;
             }
@@ -423,7 +450,254 @@ public class GameScreen implements Screen {
         };
     }
 
-    // ---------- Effets de vent (feuilles / tumbleweed) ----------
+    // ---------- Météo ----------
+    private void updateWeather(float delta) {
+        float scaledDelta = delta * gameState.getTimeScale();
+        if (scaledDelta <= 0f) {
+            return;
+        }
+
+        if (raining) {
+            rainTimer -= scaledDelta;
+            handleStormLogic(scaledDelta);
+            spawnRainDrops(scaledDelta);
+            if (rainTimer <= 0f) {
+                stopRain();
+            }
+        } else {
+            nextRainTimer -= scaledDelta;
+            if (nextRainTimer <= 0f) {
+                startRain();
+            }
+        }
+
+        updateRainDrops(scaledDelta);
+        updateRainSplashes(scaledDelta);
+        updateLightnings(scaledDelta);
+    }
+
+    private void startRain() {
+        raining = true;
+        storming = false;
+        rainTimer = randRange(RAIN_DURATION_MIN, RAIN_DURATION_MAX);
+        rainSpawnAccumulator = 0f;
+        stormCooldown = randRange(STORM_COOLDOWN_MIN, STORM_COOLDOWN_MAX);
+    }
+
+    private void stopRain() {
+        raining = false;
+        storming = false;
+        rainTimer = 0f;
+        stormTimer = 0f;
+        lightningTimer = 0f;
+        nextRainTimer = randRange(RAIN_GAP_MIN, RAIN_GAP_MAX);
+    }
+
+    private void handleStormLogic(float delta) {
+        if (storming) {
+            stormTimer -= delta;
+            lightningTimer -= delta;
+            if (lightningTimer <= 0f) {
+                spawnLightning();
+                lightningTimer = randRange(LIGHTNING_INTERVAL_MIN, LIGHTNING_INTERVAL_MAX);
+            }
+            if (stormTimer <= 0f) {
+                storming = false;
+                stormCooldown = randRange(STORM_COOLDOWN_MIN, STORM_COOLDOWN_MAX);
+            }
+        } else {
+            stormCooldown -= delta;
+            if (stormCooldown <= 0f) {
+                startStorm();
+            }
+        }
+    }
+
+    private void startStorm() {
+        storming = true;
+        stormTimer = randRange(STORM_DURATION_MIN, STORM_DURATION_MAX);
+        lightningTimer = 0f;
+        playStormSound();
+    }
+
+    private void spawnRainDrops(float delta) {
+        if (!raining || assets.rainDropRegion == null) {
+            return;
+        }
+        float spawnRate = RAIN_SPAWN_RATE * (storming ? 1.4f : 1f);
+        rainSpawnAccumulator += spawnRate * delta;
+        while (rainSpawnAccumulator >= 1f) {
+            rainSpawnAccumulator -= 1f;
+            float x = randRange(0f, Constants.MAP_WIDTH * Constants.TILE_SIZE);
+            float y = Constants.MAP_HEIGHT * Constants.TILE_SIZE + randRange(20f, 140f);
+            float speed = randRange(RAIN_DROP_MIN_SPEED, RAIN_DROP_MAX_SPEED);
+            rainDrops.add(new RainDrop(x, y, speed));
+        }
+    }
+
+    private void updateRainDrops(float delta) {
+        Iterator<RainDrop> it = rainDrops.iterator();
+        while (it.hasNext()) {
+            RainDrop drop = it.next();
+            drop.update(delta);
+            if (drop.y <= 0f) {
+                spawnSplash(drop.x, 0f);
+                it.remove();
+            }
+        }
+    }
+
+    private void updateRainSplashes(float delta) {
+        Iterator<RainSplash> it = rainSplashes.iterator();
+        while (it.hasNext()) {
+            RainSplash splash = it.next();
+            splash.update(delta);
+            if (splash.isFinished()) {
+                it.remove();
+            }
+        }
+    }
+
+    private void updateLightnings(float delta) {
+        Iterator<Lightning> it = lightnings.iterator();
+        while (it.hasNext()) {
+            Lightning lightning = it.next();
+            lightning.update(delta);
+            if (lightning.isFinished()) {
+                it.remove();
+            }
+        }
+    }
+
+    private void spawnSplash(float x, float y) {
+        if (assets.rainSplashAnimation != null) {
+            rainSplashes.add(new RainSplash(x, y));
+        }
+    }
+
+    private void spawnLightning() {
+        if (assets.lightningAnimation == null) {
+            return;
+        }
+        float x = randRange(0f, Constants.MAP_WIDTH * Constants.TILE_SIZE - Constants.TILE_SIZE);
+        float y = randRange(Constants.MAP_HEIGHT * Constants.TILE_SIZE * 0.4f,
+                Constants.MAP_HEIGHT * Constants.TILE_SIZE * 0.9f);
+        lightnings.add(new Lightning(x, y));
+        playStormSound();
+    }
+
+    private void playStormSound() {
+        if (storming) {
+            if (windRandom.nextBoolean() && assets.storm1Sound != null) {
+                assets.storm1Sound.play(sfxVolume);
+            } else if (assets.storm2Sound != null) {
+                assets.storm2Sound.play(sfxVolume);
+            }
+        }
+    }
+
+    private float getWeatherLightMultiplier() {
+        if (storming) {
+            return 0.8f;
+        }
+        if (raining) {
+            return 0.9f;
+        }
+        return 1f;
+    }
+
+    private void drawWeatherSprites(float delta) {
+        if (!raining && rainDrops.isEmpty() && rainSplashes.isEmpty() && lightnings.isEmpty()) {
+            return;
+        }
+        for (RainDrop drop : rainDrops) {
+            TextureRegion region = assets.rainDropRegion;
+            if (region == null) {
+                continue;
+            }
+            float w = region.getRegionWidth() * RAIN_DROP_SCALE;
+            float h = region.getRegionHeight() * RAIN_DROP_SCALE;
+            batch.draw(region, drop.x, drop.y, w, h);
+        }
+        for (RainSplash splash : rainSplashes) {
+            TextureRegion frame = assets.rainSplashAnimation.getKeyFrame(splash.stateTime, false);
+            float w = frame.getRegionWidth() * RAIN_SPLASH_SCALE;
+            float h = frame.getRegionHeight() * RAIN_SPLASH_SCALE;
+            batch.draw(frame, splash.x - w / 2f, splash.y, w, h);
+        }
+        for (Lightning lightning : lightnings) {
+            Animation<TextureRegion> anim = assets.lightningAnimation;
+            if (anim == null) {
+                continue;
+            }
+            TextureRegion frame = anim.getKeyFrame(lightning.stateTime, true);
+            float w = frame.getRegionWidth() * lightning.scale;
+            float h = frame.getRegionHeight() * lightning.scale;
+            batch.draw(frame, lightning.x, lightning.y, w, h);
+        }
+    }
+
+    private static class RainDrop {
+        float x;
+        float y;
+        final float speed;
+
+        RainDrop(float x, float y, float speed) {
+            this.x = x;
+            this.y = y;
+            this.speed = speed;
+        }
+
+        void update(float delta) {
+            y -= speed * delta;
+        }
+    }
+
+    private class RainSplash {
+        final float x;
+        final float y;
+        final float duration;
+        float stateTime = 0f;
+
+        RainSplash(float x, float y) {
+            this.x = x;
+            this.y = y;
+            this.duration = assets.rainSplashAnimation != null ? assets.rainSplashAnimation.getAnimationDuration() : 0f;
+        }
+
+        void update(float delta) {
+            stateTime += delta;
+        }
+
+        boolean isFinished() {
+            return assets.rainSplashAnimation == null || stateTime >= duration;
+        }
+    }
+
+    private class Lightning {
+        final float x;
+        final float y;
+        final float duration;
+        final float scale;
+        float stateTime = 0f;
+
+        Lightning(float x, float y) {
+            this.x = x;
+            this.y = y;
+            this.duration = assets.lightningAnimation != null ? assets.lightningAnimation.getAnimationDuration() : 0f;
+            this.scale = LIGHTNING_SCALE;
+        }
+
+        void update(float delta) {
+            stateTime += delta;
+        }
+
+        boolean isFinished() {
+            return assets.lightningAnimation == null || stateTime >= duration;
+        }
+    }
+
+    // ---------- Effets de vent (feuilles) ----------
     private void updateWind(float delta) {
         windSpawnTimer -= delta;
         while (windSpawnTimer <= 0f) {
@@ -448,26 +722,23 @@ public class GameScreen implements Screen {
     }
 
     private void spawnWindSprite() {
-        boolean tumbleweed = windRandom.nextFloat() < 0.05f; // beaucoup moins fréquent
-        TextureRegion region = tumbleweed ? assets.tumbleweedRegion
-                : assets.leafRegions[windRandom.nextInt(assets.leafRegions.length)];
+        TextureRegion region = assets.leafRegions[windRandom.nextInt(assets.leafRegions.length)];
 
         float scale = randRange(WIND_MIN_SCALE, WIND_MAX_SCALE);
-        float speed = tumbleweed ? randRange(WIND_MIN_SPEED * 0.7f, WIND_MAX_SPEED)
-                : randRange(WIND_MIN_SPEED, WIND_MAX_SPEED * 1.1f);
+        float speed = randRange(WIND_MIN_SPEED, WIND_MAX_SPEED * 1.1f);
         speed *= -1f; // droite -> gauche
 
-        float vy = tumbleweed ? randRange(-2f, 2f) : randRange(-1f, 1f);
-        float freqY = tumbleweed ? randRange(0.4f, 0.8f) : randRange(0.8f, 1.2f);
-        float ampY = tumbleweed ? randRange(0.3f, 1f) : randRange(0.6f, 1.6f);
-        float freqRot = tumbleweed ? randRange(2.4f, 3.6f) : randRange(1.6f, 2.8f);
-        float baseAngular = tumbleweed ? randRange(90f, 140f) : randRange(45f, 65f);
-        float extraAngular = tumbleweed ? randRange(15f, 30f) : randRange(70f, 130f);
+        float vy = randRange(-1f, 1f);
+        float freqY = randRange(0.8f, 1.2f);
+        float ampY = randRange(0.6f, 1.6f);
+        float freqRot = randRange(1.6f, 2.8f);
+        float baseAngular = randRange(45f, 65f);
+        float extraAngular = randRange(70f, 130f);
 
-        float startX = Constants.MAP_WIDTH * Constants.TILE_SIZE + region.getRegionWidth() * scale + 10f;
-        float startY = tumbleweed
-                ? randRange(0f, Constants.TILE_SIZE * 1.2f)
-                : randRange(0f, WIND_AREA_HEIGHT - region.getRegionHeight() * scale);
+        float visibleMaxX = Constants.MAP_WIDTH * Constants.TILE_SIZE + region.getRegionWidth() * scale;
+        // Démarre juste à la limite de la zone de vie pour éviter l'élimination immédiate
+        float startX = visibleMaxX;
+        float startY = randRange(0f, WIND_AREA_HEIGHT - region.getRegionHeight() * scale);
 
         windSprites.add(new WindSprite(region, startX, startY, speed, vy, freqY, ampY, freqRot, baseAngular,
                 extraAngular, scale));
