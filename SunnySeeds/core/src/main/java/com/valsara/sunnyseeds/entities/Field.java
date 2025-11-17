@@ -117,7 +117,9 @@ public class Field extends ABuilding {
     public void updateGrowth(float delta) {
         if (state == FieldState.WET) {
             float drainRate = 0f;
-            if (cultivationState == CultivationState.PLANTED && currentPlant != null) {
+            if (cultivationState == CultivationState.PLANTED
+                    && currentPlant != null
+                    && !currentPlant.isMature()) {
                 float consumptionPerHour = Math.max(0f, currentPlant.getWaterConsumptionPerHour());
                 drainRate = consumptionPerHour / SECONDS_PER_GAME_HOUR;
             }
@@ -466,14 +468,17 @@ public class Field extends ABuilding {
         water.setPosition(x - 3, iconY);
         uiRoot.addActor(water);
 
-        Label waterCostLabel = new Label(String.valueOf(template.getPlantingWaterCost()),
+        Label waterCostLabel = new Label(template.getWaterConsumptionPerHour() + "/h",
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+        waterCostLabel.pack();
         waterCostLabel.setPosition(water.getX() + water.getWidth() + 2, iconY - 3);
         uiRoot.addActor(waterCostLabel);
 
+        float costSpacing = 12f;
+
         // graines
         Image seed = createSmallIcon(seedTex);
-        seed.setPosition(waterCostLabel.getX() + 45, iconY);
+        seed.setPosition(waterCostLabel.getX() + waterCostLabel.getWidth() + costSpacing, iconY);
         uiRoot.addActor(seed);
 
         Label seedLabel = new Label(String.valueOf(template.getPlantingSeedCost()),
@@ -483,7 +488,7 @@ public class Field extends ABuilding {
 
         // pièces
         Image coin = createSmallIcon(coinTex);
-        coin.setPosition(seedLabel.getX() + 40, iconY);
+        coin.setPosition(seedLabel.getX() + seedLabel.getWidth() + costSpacing, iconY);
         uiRoot.addActor(coin);
 
         Label moneyLabel = new Label(String.valueOf(template.getPlantingMoneyCost()),
@@ -696,12 +701,12 @@ public class Field extends ABuilding {
         Texture cancelTex = new Texture(Gdx.files.internal("Figma/button/cancel.png"));
         Image cancelBg = new Image(cancelTex);
 
-        float buttonScale = 0.7f;
+        float buttonScale = 0.57f;
         recolterBg.setSize(recolterBg.getWidth() * buttonScale, recolterBg.getHeight() * buttonScale);
         cancelBg.setSize(cancelBg.getWidth() * buttonScale, cancelBg.getHeight() * buttonScale);
 
         float btnY = consRowY - 85;
-        float spacing = 10f;
+        float spacing = 40f;
         float totalWidth = recolterBg.getWidth() + spacing + cancelBg.getWidth();
         float startX = centerX - totalWidth / 2f;
 

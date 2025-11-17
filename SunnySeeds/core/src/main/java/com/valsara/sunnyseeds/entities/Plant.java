@@ -16,7 +16,6 @@ public class Plant {
     private PlantState state;
     private final int waterConsumptionPerHour;
     private final ResourceType seedType;
-    private final int plantingWaterCost;
     private final int plantingSeedCost;
     private final int plantingMoneyCost;
 
@@ -26,7 +25,6 @@ public class Plant {
             ResourceType produceType,
             int waterConsumptionPerHour,
             ResourceType seedType,
-            int plantingWaterCost,
             int plantingSeedCost,
             int plantingMoneyCost) {
         this.name = name;
@@ -37,7 +35,6 @@ public class Plant {
         this.state = PlantState.PLANTED;
         this.waterConsumptionPerHour = waterConsumptionPerHour;
         this.seedType = seedType;
-        this.plantingWaterCost = plantingWaterCost;
         this.plantingSeedCost = plantingSeedCost;
         this.plantingMoneyCost = plantingMoneyCost;
     }
@@ -64,10 +61,6 @@ public class Plant {
 
     public ResourceType getSeedType() {
         return seedType;
-    }
-
-    public int getPlantingWaterCost() {
-        return plantingWaterCost;
     }
 
     public int getPlantingSeedCost() {
