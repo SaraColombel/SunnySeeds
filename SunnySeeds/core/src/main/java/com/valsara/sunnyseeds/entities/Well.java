@@ -14,6 +14,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
+import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 public class Well extends ABuilding {
 
@@ -319,6 +320,7 @@ public class Well extends ABuilding {
                 if (stored > 0) {
                     System.out.println("Stocké " + stored + " eau dans la grange.");
                 } else {
+                    MessageOverlay.show(uiStage, "Grange pleine, impossible de stocker", false, mediumFont);
                     System.out.println("Impossible de stocker : grange pleine.");
                 }
 
