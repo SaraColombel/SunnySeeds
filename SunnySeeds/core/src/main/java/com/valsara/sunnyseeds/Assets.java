@@ -14,6 +14,7 @@ public class Assets {
     public Texture barnTexture;
     public Texture farmHouseTexture;
     public Texture farmHouseLevel2Texture;
+    public Texture millRuinTexture;
     public Texture wellTexture;
     public Texture field_wetTexture;
     public Texture field_dryTexture;
@@ -67,6 +68,7 @@ public class Assets {
     public Assets() {
         grassTexture = new Texture(Gdx.files.internal("grass.png"));
         millTexture = new Texture(Gdx.files.internal("mill.png"));
+        millRuinTexture = new Texture(Gdx.files.internal("mill_ruin.png"));
         barnTexture = new Texture(Gdx.files.internal("barn.png"));
         farmHouseTexture = new Texture(Gdx.files.internal("farmHouse.png"));
         farmHouseLevel2Texture = new Texture(Gdx.files.internal("farmHouse_2.png"));
@@ -166,6 +168,7 @@ public class Assets {
         barnTexture.dispose();
         farmHouseTexture.dispose();
         farmHouseLevel2Texture.dispose();
+        millRuinTexture.dispose();
         wellTexture.dispose();
         field_dryTexture.dispose();
         field_wetTexture.dispose();
