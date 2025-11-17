@@ -457,6 +457,13 @@ public class Field extends ABuilding {
             public void clicked(InputEvent event, float x, float y) {
                 Barn barn = gameState != null ? gameState.getBarn() : null;
                 int cost = getUpgradeCost();
+                int requiredLevel = level + 1;
+                int farmLevel = gameState != null ? gameState.getFarmLevel() : level;
+
+                if (farmLevel < requiredLevel) {
+                    MessageOverlay.show(uiStage, "Maison niveau " + requiredLevel + " requis", false, boldFont);
+                    return;
+                }
 
                 if (barn == null || barn.getQuantity(ResourceType.MONEY) < cost) {
                     MessageOverlay.show(uiStage, "Pas assez de pièces", false, boldFont);
