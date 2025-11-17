@@ -13,6 +13,7 @@ public class Assets {
     public Texture millTexture;
     public Texture barnTexture;
     public Texture farmHouseTexture;
+    public Texture farmHouseLevel2Texture;
     public Texture wellTexture;
     public Texture field_wetTexture;
     public Texture field_dryTexture;
@@ -32,6 +33,15 @@ public class Assets {
     public Texture wheatStage3CenterTexture;
     public Texture wheatStage3RightTexture;
     public Texture wheatDeadTexture;
+    public Texture carrotStage1LeftTexture;
+    public Texture carrotStage1CenterTexture;
+    public Texture carrotStage1RightTexture;
+    public Texture carrotStage2LeftTexture;
+    public Texture carrotStage2CenterTexture;
+    public Texture carrotStage2RightTexture;
+    public Texture carrotStage3LeftTexture;
+    public Texture carrotStage3CenterTexture;
+    public Texture carrotStage3RightTexture;
     public Texture treeTexture;
     public Texture tree2Texture;
     public Texture rockbig1Texture;
@@ -43,9 +53,15 @@ public class Assets {
     public Animation<TextureRegion> wheatStage1Animation;
     public Animation<TextureRegion> wheatStage2Animation;
     public Animation<TextureRegion> wheatStage3Animation;
+    public Animation<TextureRegion> carrotStage1Animation;
+    public Animation<TextureRegion> carrotStage2Animation;
+    public Animation<TextureRegion> carrotStage3Animation;
     public TextureRegion wheatStage1Idle;
     public TextureRegion wheatStage2Idle;
     public TextureRegion wheatStage3Idle;
+    public TextureRegion carrotStage1Idle;
+    public TextureRegion carrotStage2Idle;
+    public TextureRegion carrotStage3Idle;
     public TextureRegion wheatDeadFrame;
 
     public Assets() {
@@ -53,6 +69,7 @@ public class Assets {
         millTexture = new Texture(Gdx.files.internal("mill.png"));
         barnTexture = new Texture(Gdx.files.internal("barn.png"));
         farmHouseTexture = new Texture(Gdx.files.internal("farmHouse.png"));
+        farmHouseLevel2Texture = new Texture(Gdx.files.internal("farmHouse_2.png"));
         wellTexture = new Texture(Gdx.files.internal("well.png"));
         field_dryTexture = new Texture(Gdx.files.internal("field_dry.png"));
         field_wetTexture = new Texture(Gdx.files.internal("field_wet.png"));
@@ -71,6 +88,15 @@ public class Assets {
         wheatStage3CenterTexture = new Texture(Gdx.files.internal("wheat_3.png"));
         wheatStage3RightTexture = new Texture(Gdx.files.internal("wheat_3_right1.png"));
         wheatDeadTexture = new Texture(Gdx.files.internal("wheat_dead_3.png"));
+        carrotStage1LeftTexture = new Texture(Gdx.files.internal("carrot_1_left1.png"));
+        carrotStage1CenterTexture = new Texture(Gdx.files.internal("carrot_1.png"));
+        carrotStage1RightTexture = new Texture(Gdx.files.internal("carrot_1_right1.png"));
+        carrotStage2LeftTexture = new Texture(Gdx.files.internal("carrot_2_left1.png"));
+        carrotStage2CenterTexture = new Texture(Gdx.files.internal("carrot_2.png"));
+        carrotStage2RightTexture = new Texture(Gdx.files.internal("carrot_2_right1.png"));
+        carrotStage3LeftTexture = new Texture(Gdx.files.internal("carrot_3_left1.png"));
+        carrotStage3CenterTexture = new Texture(Gdx.files.internal("carrot_3.png"));
+        carrotStage3RightTexture = new Texture(Gdx.files.internal("carrot_3_right1.png"));
         treeTexture = new Texture(Gdx.files.internal("tree.png"));
         tree2Texture = new Texture(Gdx.files.internal("tree2.png"));
         rockbig1Texture = new Texture(Gdx.files.internal("rock_big1.png"));
@@ -110,6 +136,27 @@ public class Assets {
         wheatStage3Animation = new Animation<>(0.15f, wheatStage3Left, wheatStage3Center, wheatStage3Right);
         wheatStage3Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
 
+        TextureRegion carrotStage1Left = new TextureRegion(carrotStage1LeftTexture);
+        TextureRegion carrotStage1Center = new TextureRegion(carrotStage1CenterTexture);
+        TextureRegion carrotStage1Right = new TextureRegion(carrotStage1RightTexture);
+        carrotStage1Idle = carrotStage1Center;
+        carrotStage1Animation = new Animation<>(0.25f, carrotStage1Left, carrotStage1Center, carrotStage1Right);
+        carrotStage1Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+
+        TextureRegion carrotStage2Left = new TextureRegion(carrotStage2LeftTexture);
+        TextureRegion carrotStage2Center = new TextureRegion(carrotStage2CenterTexture);
+        TextureRegion carrotStage2Right = new TextureRegion(carrotStage2RightTexture);
+        carrotStage2Idle = carrotStage2Center;
+        carrotStage2Animation = new Animation<>(0.2f, carrotStage2Left, carrotStage2Center, carrotStage2Right);
+        carrotStage2Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+
+        TextureRegion carrotStage3Left = new TextureRegion(carrotStage3LeftTexture);
+        TextureRegion carrotStage3Center = new TextureRegion(carrotStage3CenterTexture);
+        TextureRegion carrotStage3Right = new TextureRegion(carrotStage3RightTexture);
+        carrotStage3Idle = carrotStage3Center;
+        carrotStage3Animation = new Animation<>(0.15f, carrotStage3Left, carrotStage3Center, carrotStage3Right);
+        carrotStage3Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+
         wheatDeadFrame = new TextureRegion(wheatDeadTexture);
     }
 
@@ -118,6 +165,7 @@ public class Assets {
         millTexture.dispose();
         barnTexture.dispose();
         farmHouseTexture.dispose();
+        farmHouseLevel2Texture.dispose();
         wellTexture.dispose();
         field_dryTexture.dispose();
         field_wetTexture.dispose();
@@ -136,6 +184,15 @@ public class Assets {
         wheatStage3CenterTexture.dispose();
         wheatStage3RightTexture.dispose();
         wheatDeadTexture.dispose();
+        carrotStage1LeftTexture.dispose();
+        carrotStage1CenterTexture.dispose();
+        carrotStage1RightTexture.dispose();
+        carrotStage2LeftTexture.dispose();
+        carrotStage2CenterTexture.dispose();
+        carrotStage2RightTexture.dispose();
+        carrotStage3LeftTexture.dispose();
+        carrotStage3CenterTexture.dispose();
+        carrotStage3RightTexture.dispose();
         if (clickSound != null) {
             clickSound.dispose();
         }

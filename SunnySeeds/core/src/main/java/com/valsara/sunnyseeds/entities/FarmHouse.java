@@ -15,16 +15,22 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
+import com.valsara.sunnyseeds.logic.GameState;
 
 public class FarmHouse extends ABuilding {
     private Map<ResourceType, Integer> buyPrices;
     private Map<ResourceType, Integer> sellPrices;
+    private GameState gameState;
 
     public FarmHouse(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel) {
         super("Farm House", tileX, tileY, tileWidth, tileHeight, maxLevel, 350);
         this.buyPrices = new EnumMap<>(ResourceType.class);
         this.sellPrices = new EnumMap<>(ResourceType.class);
         initDefaultPrices();
+    }
+
+    public void setGameState(GameState gameState) {
+        this.gameState = gameState;
     }
 
     private void initDefaultPrices() {
@@ -321,8 +327,9 @@ public class FarmHouse extends ABuilding {
         upgradeBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                upgrade();
-                priceLabel.setText(String.valueOf(getUpgradeCost()));
+                if (upgrade()) {
+                    priceLabel.setText(String.valueOf(getUpgradeCost()));
+                }
             }
         });
     }
@@ -339,6 +346,31 @@ public class FarmHouse extends ABuilding {
         label.pack();
         float centeredX = (background.getWidth() - label.getWidth()) / 2f + CONTENT_CENTER_OFFSET_X;
         label.setPosition(centeredX, y);
+    }
+
+    @Override
+    public boolean upgrade() {
+        if (level >= getMaxLevel()) {
+            return false;
+        }
+        if (gameState == null) {
+            System.out.println("Impossible d'améliorer : gameState manquant");
+            return false;
+        }
+        Barn barn = gameState.getBarn();
+        int cost = getUpgradeCost();
+        int money = barn.getQuantity(ResourceType.MONEY);
+        if (money < cost) {
+            System.out.println("Pas assez de pièces (" + money + "/" + cost + ")");
+            return false;
+        }
+
+        barn.remove(ResourceType.MONEY, cost);
+        boolean upgraded = super.upgrade();
+        if (upgraded) {
+            System.out.println("FarmHouse améliorée au niveau " + level + " (-" + cost + " pièces)");
+        }
+        return upgraded;
     }
 
 }

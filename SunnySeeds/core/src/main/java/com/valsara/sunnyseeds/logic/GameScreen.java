@@ -103,7 +103,10 @@ public class GameScreen implements Screen {
 
         drawScaledByHeight(assets.millTexture, 3, 5, 11);
         drawScaledByHeight(assets.barnTexture, 4, 20, 11);
-        drawScaledByHeight(assets.farmHouseTexture, 3, 13, 12);
+        boolean upgradedFarm = gameState.getFarmLevel() >= 2;
+        Texture farmHouseTex = upgradedFarm ? assets.farmHouseLevel2Texture : assets.farmHouseTexture;
+        int farmHouseTilesHigh = upgradedFarm ? 4 : 3; // niveau 2 affiché plus grand
+        drawScaledByHeight(farmHouseTex, farmHouseTilesHigh, 13, 12);
         drawScaledByHeight(assets.wellTexture, 3, 16, 5);
         drawScaledByHeight(assets.silo_waterTexture, 3, 25, 12);
         drawScaledByHeight(assets.silo_wheatTexture, 3, 25, 11);
@@ -263,13 +266,10 @@ public class GameScreen implements Screen {
         if (plant == null) {
             return;
         }
-        if (plant.getName() != ResourceType.WHEAT.getDisplayName()) {
-            return;
-        }
-
-        int stage = determineWheatStage(plant.getStage());
-        Animation<TextureRegion> animation = getWheatAnimationForStage(stage);
-        TextureRegion idleFrame = getWheatIdleFrameForStage(stage);
+        ResourceType produceType = plant.getProduceType();
+        int stage = determineStage(plant.getStage());
+        Animation<TextureRegion> animation = getCropAnimationForStage(produceType, stage);
+        TextureRegion idleFrame = getCropIdleFrameForStage(produceType, stage);
         if (animation == null || idleFrame == null) {
             return;
         }
@@ -292,7 +292,7 @@ public class GameScreen implements Screen {
         }
     }
 
-    private int determineWheatStage(Plant.PlantState plantState) {
+    private int determineStage(Plant.PlantState plantState) {
         return switch (plantState) {
             case READY -> 3;
             case GROWING -> 2;
@@ -300,19 +300,36 @@ public class GameScreen implements Screen {
         };
     }
 
-    private Animation<TextureRegion> getWheatAnimationForStage(int stage) {
-        return switch (stage) {
-            case 1 -> assets.wheatStage1Animation;
-            case 2 -> assets.wheatStage2Animation;
-            default -> assets.wheatStage3Animation;
+    private Animation<TextureRegion> getCropAnimationForStage(ResourceType type, int stage) {
+        return switch (type) {
+            case WHEAT -> switch (stage) {
+                case 1 -> assets.wheatStage1Animation;
+                case 2 -> assets.wheatStage2Animation;
+                default -> assets.wheatStage3Animation;
+            };
+            case CARROT -> switch (stage) {
+                case 1 -> assets.carrotStage1Animation;
+                case 2 -> assets.carrotStage2Animation;
+                default -> assets.carrotStage3Animation;
+            };
+            default -> null;
         };
     }
 
-    private TextureRegion getWheatIdleFrameForStage(int stage) {
-        return switch (stage) {
-            case 1 -> assets.wheatStage1Idle;
-            case 2 -> assets.wheatStage2Idle;
-            default -> assets.wheatStage3Idle;
+    private TextureRegion getCropIdleFrameForStage(ResourceType type, int stage) {
+        return switch (type) {
+            case WHEAT -> switch (stage) {
+                case 1 -> assets.wheatStage1Idle;
+                case 2 -> assets.wheatStage2Idle;
+                default -> assets.wheatStage3Idle;
+            };
+            case CARROT -> switch (stage) {
+                case 1 -> assets.carrotStage1Idle;
+                case 2 -> assets.carrotStage2Idle;
+                default -> assets.carrotStage3Idle;
+            };
+            default -> null;
         };
     }
+
 }
