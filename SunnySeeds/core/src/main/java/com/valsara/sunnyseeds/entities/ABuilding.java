@@ -55,6 +55,11 @@ public abstract class ABuilding implements IInspectable {
         return id;
     }
 
+    public void setLevelAndUpgradeCost(int level, int upgradeCost) {
+        this.level = Math.max(1, Math.min(level, maxLevel));
+        this.upgradeCost = Math.max(0, upgradeCost);
+    }
+
     public void select() {
         isSelected = !isSelected;
     }

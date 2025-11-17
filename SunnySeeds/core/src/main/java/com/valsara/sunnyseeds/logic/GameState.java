@@ -1,5 +1,13 @@
 package com.valsara.sunnyseeds.logic;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.utils.JsonWriter;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import com.valsara.sunnyseeds.entities.ABuilding;
 import com.valsara.sunnyseeds.entities.Barn;
 import com.valsara.sunnyseeds.entities.FarmHouse;
@@ -8,6 +16,8 @@ import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.entities.ResourceStack;
 import com.valsara.sunnyseeds.entities.ResourceType;
 import com.valsara.sunnyseeds.entities.Well;
+import com.valsara.sunnyseeds.Assets;
+import com.badlogic.gdx.audio.Sound;
 
 public class GameState {
 
@@ -16,6 +26,7 @@ public class GameState {
     private Well well;
     private Field[][] fields;
     private ResourceStack money;
+    private Assets assets;
 
     private static final int FIELD_COLS = 2;
     private static final int FIELD_ROWS = 2;
@@ -30,9 +41,14 @@ public class GameState {
     private static final int MINUTES_PER_DAY = 24 * 60;
     private static final int DAY_START_MINUTES = 6 * 60;
     private static final int NIGHT_START_MINUTES = 21 * 60;
+    private static final String DEFAULT_SAVE_FILE = "savegame.json";
 
     public GameState() {
         init();
+    }
+
+    public void setAssets(Assets assets) {
+        this.assets = assets;
     }
 
     private void init() {
@@ -151,7 +167,31 @@ public class GameState {
      */
     public void plantOnField(int col, int row, Plant plant) {
         Field field = fields[col][row];
+        if (plant == null || field == null) {
+            return;
+        }
+        if (!field.canPlant(plant)) {
+            return;
+        }
+
+        int cost = Math.max(0, plant.getPlantingMoneyCost());
+        int availableMoney = barn.getQuantity(ResourceType.MONEY);
+        if (availableMoney < cost) {
+            System.out.println("Pas assez de pièces pour planter " + plant.getName() + " (" + availableMoney + "/" + cost
+                    + ")");
+            return;
+        }
+
+        if (cost > 0) {
+            barn.remove(ResourceType.MONEY, cost);
+        }
         field.plant(plant);
+
+        playSound(assets != null ? assets.plantingSound : null);
+        if (cost > 0) {
+            System.out.println("Plantation de " + plant.getName() + " : -" + cost + " pièces (reste "
+                    + barn.getQuantity(ResourceType.MONEY) + ")");
+        }
     }
 
     /**
@@ -162,6 +202,11 @@ public class GameState {
         ResourceStack harvest = field.harvest();
         if (harvest != null) {
             barn.store(harvest);
+            if (assets != null) {
+                Sound sfx = harvest.getType() == ResourceType.WHEAT ? assets.wheatHarvestSound
+                        : assets.vegetableHarvestSound;
+                playSound(sfx);
+            }
         }
     }
 
@@ -189,6 +234,49 @@ public class GameState {
 
     public ResourceStack getMoney() {
         return money;
+    }
+
+    // ---------- Sauvegarde / chargement ----------
+
+    public boolean saveToFile() {
+        return saveToFile(DEFAULT_SAVE_FILE);
+    }
+
+    public boolean saveToFile(String fileName) {
+        try {
+            SaveData data = buildSaveData();
+            Json json = new Json();
+            json.setOutputType(JsonWriter.OutputType.json);
+            FileHandle file = Gdx.files.local(fileName);
+            file.writeString(json.toJson(data), false);
+            System.out.println("Partie sauvegardée dans " + fileName);
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean loadFromFile() {
+        return loadFromFile(DEFAULT_SAVE_FILE);
+    }
+
+    public boolean loadFromFile(String fileName) {
+        FileHandle file = Gdx.files.local(fileName);
+        if (!file.exists()) {
+            System.out.println("Fichier de sauvegarde introuvable (" + fileName + ")");
+            return false;
+        }
+        try {
+            Json json = new Json();
+            SaveData data = json.fromJson(SaveData.class, file.readString());
+            applySaveData(data);
+            System.out.println("Partie chargée depuis " + fileName);
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 
     public void setTimeScale(float timeScale) {
@@ -230,5 +318,111 @@ public class GameState {
             minutesOfDay += MINUTES_PER_DAY;
         }
         return minutesOfDay;
+    }
+
+    private Field getField(int col, int row) {
+        if (col < 0 || col >= fields.length) {
+            return null;
+        }
+        if (row < 0 || row >= fields[col].length) {
+            return null;
+        }
+        return fields[col][row];
+    }
+
+    private SaveData buildSaveData() {
+        SaveData data = new SaveData();
+        data.gameTime = gameTime;
+        data.clockTime = clockTime;
+        data.timeScale = timeScale;
+
+        data.barnLevel = barn.getLevel();
+        data.barnUpgradeCost = barn.getUpgradeCost();
+        data.farmHouseLevel = farmHouse.getLevel();
+        data.farmHouseUpgradeCost = farmHouse.getUpgradeCost();
+        data.wellLevel = well.getLevel();
+        data.wellUpgradeCost = well.getUpgradeCost();
+        data.wellWater = well.getCurrentWater();
+
+        data.barnResources = new EnumMap<>(ResourceType.class);
+        for (ResourceType type : ResourceType.values()) {
+            data.barnResources.put(type, barn.getQuantity(type));
+        }
+
+        data.fields = new ArrayList<>();
+        for (int c = 0; c < fields.length; c++) {
+            for (int r = 0; r < fields[c].length; r++) {
+                Field f = fields[c][r];
+                if (f != null) {
+                    data.fields.add(f.toSaveData(c, r));
+                }
+            }
+        }
+        return data;
+    }
+
+    private void applySaveData(SaveData data) {
+        if (data == null) {
+            return;
+        }
+        this.gameTime = data.gameTime;
+        this.clockTime = data.clockTime;
+        this.timeScale = data.timeScale > 0 ? data.timeScale : this.timeScale;
+
+        barn.setLevelAndUpgradeCost(
+                data.barnLevel > 0 ? data.barnLevel : barn.getLevel(),
+                data.barnUpgradeCost > 0 ? data.barnUpgradeCost : barn.getUpgradeCost());
+        farmHouse.setLevelAndUpgradeCost(
+                data.farmHouseLevel > 0 ? data.farmHouseLevel : farmHouse.getLevel(),
+                data.farmHouseUpgradeCost > 0 ? data.farmHouseUpgradeCost : farmHouse.getUpgradeCost());
+        well.setLevelAndUpgradeCost(
+            data.wellLevel > 0 ? data.wellLevel : well.getLevel(),
+                data.wellUpgradeCost > 0 ? data.wellUpgradeCost : well.getUpgradeCost());
+        well.setCurrentWater(data.wellWater);
+
+        if (data.barnResources != null) {
+            for (ResourceType type : ResourceType.values()) {
+                Integer qty = data.barnResources.get(type);
+                if (qty != null) {
+                    barn.setQuantity(type, qty);
+                }
+            }
+        }
+
+        if (data.fields != null) {
+            for (Field.FieldSaveData fData : data.fields) {
+                Field f = getField(fData.col, fData.row);
+                if (f != null) {
+                    f.applySaveData(fData);
+                }
+            }
+        }
+    }
+
+    public void playWellSound() {
+        if (assets != null) {
+            playSound(assets.wellSound);
+        }
+    }
+
+    public static class SaveData {
+        public float gameTime;
+        public float clockTime;
+        public float timeScale;
+        public int barnLevel;
+        public int barnUpgradeCost;
+        public int farmHouseLevel;
+        public int farmHouseUpgradeCost;
+        public int wellLevel;
+        public int wellUpgradeCost;
+        public int wellWater;
+        public Map<ResourceType, Integer> barnResources;
+        public List<Field.FieldSaveData> fields;
+    }
+
+    private void playSound(Sound sound) {
+        if (sound != null) {
+            sound.play();
+        }
     }
 }

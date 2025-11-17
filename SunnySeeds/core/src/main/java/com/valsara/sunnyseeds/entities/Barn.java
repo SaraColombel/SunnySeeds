@@ -80,6 +80,14 @@ public class Barn extends ABuilding {
         storedResources.put(type, current - removed);
     }
 
+    public void setQuantity(ResourceType type, int amount) {
+        if (type == null) {
+            return;
+        }
+        int clamped = Math.max(0, Math.min(amount, getMaxCapacity(type)));
+        storedResources.put(type, clamped);
+    }
+
     // Infos générales
     public int getMaxCapacity(ResourceType type) {
         return maxCapacities.getOrDefault(type, 0);

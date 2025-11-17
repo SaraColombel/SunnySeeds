@@ -116,4 +116,16 @@ public class Plant {
         }
         return Math.min(1f, elapsedTime / growthTime);
     }
+
+    public float getElapsedTime() {
+        return elapsedTime;
+    }
+
+    public void setElapsedTime(float newElapsedTime) {
+        this.elapsedTime = Math.max(0f, newElapsedTime);
+        if (growthTime > 0f) {
+            this.elapsedTime = Math.min(this.elapsedTime, growthTime);
+        }
+        updateState();
+    }
 }
