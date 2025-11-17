@@ -94,6 +94,8 @@ public class Assets {
     public Sound upgradeSound;
     public Sound buySound;
     public Sound sellSound;
+    public Texture indicatorHarvestTexture;
+    public Texture indicatorWellTexture;
     public Sound storm1Sound;
     public Sound storm2Sound;
     public Sound rainSound;
@@ -163,6 +165,8 @@ public class Assets {
         upgradeSound = loadSound("upgrade.wav");
         buySound = loadSound("buy.wav");
         sellSound = loadSound("sell.wav");
+        indicatorHarvestTexture = new Texture(Gdx.files.internal("Figma/icon/indicateurRecolter.png"));
+        indicatorWellTexture = new Texture(Gdx.files.internal("Figma/icon/indicateurEau.png"));
         storm1Sound = loadSound("storm_1.wav");
         storm2Sound = loadSound("storm_2.wav");
         rainSound = loadSound("rain.wav");

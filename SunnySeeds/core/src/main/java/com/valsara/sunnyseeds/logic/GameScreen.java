@@ -152,6 +152,10 @@ public class GameScreen implements Screen {
                         field.getTileX(),
                         field.getTileY());
                 renderFieldCrops(field, gameTime);
+
+                if (field.canHarvest() && assets.indicatorHarvestTexture != null) {
+                    drawIndicatorAbove(field, assets.indicatorHarvestTexture, 6f, gameTime);
+                }
             }
         }
 
@@ -180,6 +184,13 @@ public class GameScreen implements Screen {
         drawScaledByHeight(assets.treeTexture, 4, 17, 13);
         drawScaledByHeight(assets.tree2Texture, 5, 2, 4);
         drawScaledByHeight(assets.rockbig1Texture, 2, 28, 2);
+
+        Well well = gameState.getWell();
+        if (well != null
+                && assets.indicatorWellTexture != null
+                && well.getCurrentWater() >= well.getMaxWater()) {
+            drawIndicatorAbove(well, assets.indicatorWellTexture, 8f, gameTime);
+        }
         drawWeatherSprites(delta);
         drawWindSprites(delta);
 
@@ -773,6 +784,28 @@ public class GameScreen implements Screen {
 
         windSprites.add(new WindSprite(region, startX, startY, speed, vy, freqY, ampY, freqRot, baseAngular,
                 extraAngular, scale));
+    }
+
+    private void drawIndicatorAbove(ABuilding building, Texture tex, float offsetY, float time) {
+        if (building == null || tex == null) {
+            return;
+        }
+        float tileSize = Constants.TILE_SIZE;
+        float worldX = building.getTileX() * tileSize;
+        float worldY = building.getTileY() * tileSize;
+        float width = building.getTileWidth() * tileSize;
+        float height = building.getTileHeight() * tileSize;
+
+        float targetHeight = tileSize * 0.8f;
+        float scale = targetHeight / tex.getHeight();
+        float w = tex.getWidth() * scale;
+        float h = tex.getHeight() * scale;
+
+        float drawX = worldX + (width - w) / 2f;
+        float bounce = MathUtils.sin(time * 2f) * tileSize * 0.12f;
+        float drawY = worldY + height + offsetY + bounce;
+
+        batch.draw(tex, drawX, drawY, w, h);
     }
 
     private float randRange(float min, float max) {

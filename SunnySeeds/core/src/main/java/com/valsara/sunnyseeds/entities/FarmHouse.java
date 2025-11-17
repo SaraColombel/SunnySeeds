@@ -322,6 +322,7 @@ public class FarmHouse extends ABuilding {
      */
     @Override
     public void onClick() {
+        showMarket = false; // retour à l'UI maison par défaut quand on ouvre la fenêtre
         select();
     }
 
@@ -346,6 +347,7 @@ public class FarmHouse extends ABuilding {
         }
 
         addTabIcons(uiStage);
+        addCloseButton(uiStage);
         uiStage.addActor(uiRoot);
     }
 
@@ -467,6 +469,23 @@ public class FarmHouse extends ABuilding {
                     uiStage.clear();
                     FarmHouse.this.renderUI(uiStage);
                 }
+            }
+        });
+    }
+
+    private void addCloseButton(Stage uiStage) {
+        Label closeLabel = new Label("X", new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        closeLabel.pack();
+        float padding = 12f;
+        float x = background.getWidth() - closeLabel.getWidth() - padding - 85f;
+        float y = background.getHeight() - closeLabel.getHeight() - padding - 35f;
+        closeLabel.setPosition(x, y);
+        uiRoot.addActor(closeLabel);
+
+        closeLabel.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x1, float y1) {
+                uiStage.clear();
             }
         });
     }

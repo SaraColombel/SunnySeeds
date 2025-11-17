@@ -173,6 +173,7 @@ public class Barn extends ABuilding {
         addHeader();
         addResourceList();
         addUpgradeButton(uiStage);
+        addCloseButton(uiStage);
 
         uiStage.addActor(uiRoot);
     }
@@ -404,6 +405,12 @@ public class Barn extends ABuilding {
         upgradeBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+                int requiredLevel = level + 1;
+                int farmLevel = gameState != null ? gameState.getFarmLevel() : level;
+                if (farmLevel < requiredLevel) {
+                    MessageOverlay.show(uiStage, "Maison niveau " + requiredLevel + " requis", false, mediumFont);
+                    return;
+                }
                 int cost = getUpgradeCost();
                 int money = getQuantity(ResourceType.MONEY);
                 if (money < cost) {
@@ -416,6 +423,23 @@ public class Barn extends ABuilding {
                     uiStage.clear();
                     Barn.this.renderUI(uiStage);
                 }
+            }
+        });
+    }
+
+    private void addCloseButton(Stage uiStage) {
+        Label closeLabel = new Label("X", new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        closeLabel.pack();
+        float padding = 12f;
+        float x = background.getWidth() - closeLabel.getWidth() - padding - 20f;
+        float y = background.getHeight() - closeLabel.getHeight() - padding - 35f;
+        closeLabel.setPosition(x, y);
+        uiRoot.addActor(closeLabel);
+
+        closeLabel.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x1, float y1) {
+                uiStage.clear();
             }
         });
     }
