@@ -48,7 +48,15 @@ public class Assets {
     public Texture leaf2Texture;
     public Texture leaf3Texture;
     public Texture leaf4Texture;
-    public Texture tumbleweedTexture;
+    public Texture rainDropTexture;
+    public Texture splash1Texture;
+    public Texture splash2Texture;
+    public Texture splash3Texture;
+    public Texture splash4Texture;
+    public Texture storm1Texture;
+    public Texture storm2Texture;
+    public Texture storm3Texture;
+    public Texture storm4Texture;
     public Texture treeTexture;
     public Texture tree2Texture;
     public Texture rockbig1Texture;
@@ -71,7 +79,9 @@ public class Assets {
     public TextureRegion carrotStage3Idle;
     public TextureRegion wheatDeadFrame;
     public TextureRegion[] leafRegions;
-    public TextureRegion tumbleweedRegion;
+    public TextureRegion rainDropRegion;
+    public Animation<TextureRegion> rainSplashAnimation;
+    public Animation<TextureRegion> lightningAnimation;
     public Music ambientMusic;
     public Sound barnSelectSound;
     public Sound homeSelectSound;
@@ -86,6 +96,9 @@ public class Assets {
     public Sound sellSound;
     public Texture indicatorHarvestTexture;
     public Texture indicatorWellTexture;
+    public Sound storm1Sound;
+    public Sound storm2Sound;
+    public Sound rainSound;
 
     public Assets() {
         grassTexture = new Texture(Gdx.files.internal("grass.png"));
@@ -125,7 +138,15 @@ public class Assets {
         leaf2Texture = new Texture(Gdx.files.internal("leaf_2.png"));
         leaf3Texture = new Texture(Gdx.files.internal("leaf_3.png"));
         leaf4Texture = new Texture(Gdx.files.internal("leaf_4.png"));
-        tumbleweedTexture = new Texture(Gdx.files.internal("tumbleweed.png"));
+        rainDropTexture = new Texture(Gdx.files.internal("goutte.png"));
+        splash1Texture = new Texture(Gdx.files.internal("splash_1.png"));
+        splash2Texture = new Texture(Gdx.files.internal("splash_2.png"));
+        splash3Texture = new Texture(Gdx.files.internal("splash_3.png"));
+        splash4Texture = new Texture(Gdx.files.internal("splash_4.png"));
+        storm1Texture = loadTextureIfExists("storm_1.png");
+        storm2Texture = loadTextureIfExists("storm_2.png");
+        storm3Texture = loadTextureIfExists("storm_3.png");
+        storm4Texture = loadTextureIfExists("storm_4.png");
         treeTexture = new Texture(Gdx.files.internal("tree.png"));
         tree2Texture = new Texture(Gdx.files.internal("tree2.png"));
         rockbig1Texture = new Texture(Gdx.files.internal("rock_big1.png"));
@@ -146,6 +167,9 @@ public class Assets {
         sellSound = loadSound("sell.wav");
         indicatorHarvestTexture = new Texture(Gdx.files.internal("Figma/icon/indicateurRecolter.png"));
         indicatorWellTexture = new Texture(Gdx.files.internal("Figma/icon/indicateurEau.png"));
+        storm1Sound = loadSound("storm_1.wav");
+        storm2Sound = loadSound("storm_2.wav");
+        rainSound = loadSound("rain.wav");
 
 
 
@@ -208,7 +232,15 @@ public class Assets {
                 new TextureRegion(leaf3Texture),
                 new TextureRegion(leaf4Texture)
         };
-        tumbleweedRegion = new TextureRegion(tumbleweedTexture);
+        rainDropRegion = new TextureRegion(rainDropTexture);
+        rainSplashAnimation = new Animation<>(0.08f, new TextureRegion[] {
+                new TextureRegion(splash1Texture),
+                new TextureRegion(splash2Texture),
+                new TextureRegion(splash3Texture),
+                new TextureRegion(splash4Texture)
+        });
+        rainSplashAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+        lightningAnimation = buildLightningAnimation();
     }
 
     public void dispose() {
@@ -249,7 +281,15 @@ public class Assets {
         leaf2Texture.dispose();
         leaf3Texture.dispose();
         leaf4Texture.dispose();
-        tumbleweedTexture.dispose();
+        rainDropTexture.dispose();
+        splash1Texture.dispose();
+        splash2Texture.dispose();
+        splash3Texture.dispose();
+        splash4Texture.dispose();
+        disposeTexture(storm1Texture);
+        disposeTexture(storm2Texture);
+        disposeTexture(storm3Texture);
+        disposeTexture(storm4Texture);
         if (clickSound != null) {
             clickSound.dispose();
         }
@@ -267,6 +307,9 @@ public class Assets {
         disposeSound(upgradeSound);
         disposeSound(buySound);
         disposeSound(sellSound);
+        disposeSound(storm1Sound);
+        disposeSound(storm2Sound);
+        disposeSound(rainSound);
     }
 
     private Sound loadClickSound() {
@@ -292,6 +335,34 @@ public class Assets {
         return null;
     }
 
+    private Texture loadTextureIfExists(String fileName) {
+        FileHandle handle = Gdx.files.internal(fileName);
+        return handle.exists() ? new Texture(handle) : null;
+    }
+
+    private Animation<TextureRegion> buildLightningAnimation() {
+        Texture[] frames = new Texture[] { storm1Texture, storm2Texture, storm3Texture, storm4Texture };
+        int available = 0;
+        for (Texture tex : frames) {
+            if (tex != null) {
+                available++;
+            }
+        }
+        if (available == 0) {
+            return null;
+        }
+        TextureRegion[] regions = new TextureRegion[available];
+        int idx = 0;
+        for (Texture tex : frames) {
+            if (tex != null) {
+                regions[idx++] = new TextureRegion(tex);
+            }
+        }
+        Animation<TextureRegion> anim = new Animation<>(0.08f, regions);
+        anim.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+        return anim;
+    }
+
     private Sound loadSound(String fileName) {
         try {
             FileHandle handle = Gdx.files.internal(fileName);
@@ -307,6 +378,12 @@ public class Assets {
     private void disposeSound(Sound sound) {
         if (sound != null) {
             sound.dispose();
+        }
+    }
+
+    private void disposeTexture(Texture texture) {
+        if (texture != null) {
+            texture.dispose();
         }
     }
 }
