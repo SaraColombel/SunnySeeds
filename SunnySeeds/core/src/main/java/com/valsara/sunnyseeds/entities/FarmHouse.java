@@ -16,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
+import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 public class FarmHouse extends ABuilding {
 
@@ -58,46 +59,49 @@ public class FarmHouse extends ABuilding {
             quantity = 10;
         }
 
+        String message;
+        boolean success = false;
+
         if (tradeMode == TradeMode.BUY) {
             int totalPrice = unitPrice;
             int availableMoney = barn.getQuantity(ResourceType.MONEY);
             if (availableMoney < totalPrice) {
-                Gdx.app.log("FarmHouse", "Pas assez d'argent pour acheter " + quantity + " " + type);
-                return;
+                message = "Pas assez d'argent";
+            } else {
+                ResourceStack toStore = new ResourceStack(type, quantity);
+                if (!barn.canStore(toStore)) {
+                    message = "Pas assez de place dans la grange";
+                } else {
+                    barn.remove(ResourceType.MONEY, totalPrice);
+                    barn.store(toStore);
+                    message = "Achat : +" + quantity + " " + type.getDisplayName();
+                    success = true;
+                }
             }
-
-            ResourceStack toStore = new ResourceStack(type, quantity);
-            if (!barn.canStore(toStore)) {
-                Gdx.app.log("FarmHouse", "Pas assez de place dans la grange pour acheter " + type);
-                return;
-            }
-
-            barn.remove(ResourceType.MONEY, totalPrice);
-            barn.store(toStore);
-            Gdx.app.log("FarmHouse", "Achat: +" + quantity + " " + type + ", -" + totalPrice + " pièces");
         } else {
             int available = barn.getQuantity(type);
             if (available <= 0) {
-                Gdx.app.log("FarmHouse", "Rien à vendre pour " + type);
-                return;
+                message = "Rien à vendre pour " + type.getDisplayName();
+            } else {
+                int amountToSell = Math.min(quantity, available);
+                int revenue = unitPrice;
+                ResourceStack moneyGain = new ResourceStack(ResourceType.MONEY, revenue);
+                if (revenue > 0 && !barn.canStore(moneyGain)) {
+                    message = "Pas assez de place pour stocker l'argent";
+                } else {
+                    barn.remove(type, amountToSell);
+                    if (revenue > 0) {
+                        barn.store(moneyGain);
+                    }
+                    message = "Vente : -" + amountToSell + " " + type.getDisplayName();
+                    success = true;
+                }
             }
-            int amountToSell = Math.min(quantity, available);
-            int revenue = unitPrice;
-            ResourceStack moneyGain = new ResourceStack(ResourceType.MONEY, revenue);
-            if (revenue > 0 && !barn.canStore(moneyGain)) {
-                Gdx.app.log("FarmHouse", "Pas assez de place pour stocker l'argent de la vente.");
-                return;
-            }
-
-            barn.remove(type, amountToSell);
-            if (revenue > 0) {
-                barn.store(moneyGain);
-            }
-            Gdx.app.log("FarmHouse", "Vente: -" + amountToSell + " " + type + ", +" + revenue + " pièces");
         }
 
         uiStage.clear();
         renderUI(uiStage);
+        MessageOverlay.show(uiStage, message, success, mediumFont);
     }
 
     private int parseQuantity(String quantityText) {
@@ -333,7 +337,7 @@ public class FarmHouse extends ABuilding {
             addTitles();
             addHouse();
             addResources();
-            addUpgradeButton();
+            addUpgradeButton(uiStage);
         } else {
             addMarketHeader();
             addTradeTabs(uiStage);
@@ -591,7 +595,7 @@ public class FarmHouse extends ABuilding {
     /**
      * Ajoute le bouton d'amélioration de la FarmHouse avec son coût associé.
      */
-    private void addUpgradeButton() {
+    private void addUpgradeButton(Stage uiStage) {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
 
@@ -628,6 +632,9 @@ public class FarmHouse extends ABuilding {
             public void clicked(InputEvent event, float x, float y) {
                 if (upgrade()) {
                     priceLabel.setText(String.valueOf(getUpgradeCost()));
+                    MessageOverlay.show(uiStage, "Maison améliorée", true, mediumFont);
+                } else {
+                    MessageOverlay.show(uiStage, "Amélioration impossible", false, mediumFont);
                 }
             }
         });

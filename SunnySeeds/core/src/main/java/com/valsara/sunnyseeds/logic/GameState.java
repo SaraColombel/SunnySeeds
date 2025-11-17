@@ -77,6 +77,7 @@ public class GameState {
     private void init() {
         // Création des bâtiments
         barn = new Barn(20, 11, 7, 4, 400, 3);
+        barn.setGameState(this);
         barn.store(new ResourceStack(ResourceType.MONEY, 500));
         barn.store(new ResourceStack(ResourceType.WATER, 200));
 
