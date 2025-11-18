@@ -618,7 +618,7 @@ public class FarmHouse extends ABuilding {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
 
-        float btnScale = 0.8f;
+        float btnScale = 0.6f;
         upgradeBg.setSize(upgradeBg.getWidth() * btnScale, upgradeBg.getHeight() * btnScale);
 
         float btnY = 40f;
@@ -626,8 +626,8 @@ public class FarmHouse extends ABuilding {
         upgradeBg.setPosition(btnX - 30, btnY);
         uiRoot.addActor(upgradeBg);
 
-        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
-        upgradeLabel.setPosition(btnX + 30, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
+        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        upgradeLabel.setPosition(btnX + 10, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
         uiRoot.addActor(upgradeLabel);
 
         if (coinTex == null) {
@@ -636,13 +636,13 @@ public class FarmHouse extends ABuilding {
         coinIcon = new Image(coinTex);
         float coinScale = 0.30f;
         coinIcon.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);
-        coinIcon.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 30,
+        coinIcon.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 20,
                 btnY + (upgradeBg.getHeight() - coinIcon.getHeight()) / 2f - 1);
         uiRoot.addActor(coinIcon);
 
         priceLabel = new Label(String.valueOf(getUpgradeCost()),
-                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
-        priceLabel.setPosition(coinIcon.getX() + coinIcon.getWidth() + 10,
+                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+        priceLabel.setPosition(coinIcon.getX() + coinIcon.getWidth() + 5,
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
 

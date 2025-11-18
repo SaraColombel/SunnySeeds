@@ -226,6 +226,20 @@ public class GameState {
      */
     public void harvestField(int col, int row) {
         Field field = fields[col][row];
+        if (field == null || barn == null || !field.canHarvest()) {
+            return;
+        }
+
+        Plant plant = field.getCurrentPlant();
+        ResourceStack harvestPreview = new ResourceStack(
+                plant.getProduceType(),
+                plant.getYieldAmount());
+
+        if (!barn.canStore(harvestPreview)) {
+            System.out.println("Pas assez de place dans la grange pour récolter " + harvestPreview.getType());
+            return;
+        }
+
         ResourceStack harvest = field.harvest();
         if (harvest != null) {
             barn.store(harvest);

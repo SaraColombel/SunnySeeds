@@ -427,28 +427,28 @@ public class Field extends ABuilding {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
 
-        float btnScale = 0.8f;
+        float btnScale = 0.6f;
         upgradeBg.setSize(upgradeBg.getWidth() * btnScale, upgradeBg.getHeight() * btnScale);
 
         float btnY = 40f;
-        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f + 5;
+        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f;
         upgradeBg.setPosition(btnX, btnY);
         uiRoot.addActor(upgradeBg);
 
-        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
+        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
         upgradeLabel.setPosition(btnX + 50, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
         uiRoot.addActor(upgradeLabel);
 
         Image coinIconLocal = new Image(coinTex);
-        float coinScale = 0.35f;
+        float coinScale = 0.30f;
         coinIconLocal.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);
-        coinIconLocal.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 30,
+        coinIconLocal.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 25,
                 btnY + (upgradeBg.getHeight() - coinIconLocal.getHeight()) / 2f - 1);
         uiRoot.addActor(coinIconLocal);
 
         priceLabel = new Label(String.valueOf(getUpgradeCost()),
-                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
-        priceLabel.setPosition(coinIconLocal.getX() + coinIconLocal.getWidth() + 10,
+                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+        priceLabel.setPosition(coinIconLocal.getX() + coinIconLocal.getWidth() + 5,
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
 
@@ -847,6 +847,16 @@ public class Field extends ABuilding {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
                     if (gameState != null) {
+                        Barn barn = gameState.getBarn();
+                        if (barn != null && currentPlant != null) {
+                            ResourceStack harvestPreview = new ResourceStack(
+                                    currentPlant.getProduceType(),
+                                    currentPlant.getYieldAmount());
+                            if (!barn.canStore(harvestPreview)) {
+                                MessageOverlay.show(uiStage, "Pas assez de place dans la grange", false, boldFont);
+                                return;
+                            }
+                        }
                         gameState.harvestField(col, row);
                     }
                     uiStage.clear();

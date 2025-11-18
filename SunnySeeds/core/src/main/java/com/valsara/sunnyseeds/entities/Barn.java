@@ -30,7 +30,7 @@ public class Barn extends ABuilding {
     private Group uiRoot;
     private Image background, upgradeBg, coinIcon;
     private Label titleLabel, levelLabel, upgradeLabel, priceLabel;
-    private BitmapFont levelFont, mediumBigFont, mediumFont, rowFont, blackFont;
+    private BitmapFont levelFont, mediumFont, rowFont, blackFont, smallFont, mediumBigFont;
     private Texture rowBgTex, coinTex, seedTex, wheatIconTex, carrotIconTex, waterIconTex;
     private Map<ResourceType, Texture> resourceIcons;
     private GameState gameState;
@@ -209,6 +209,10 @@ public class Barn extends ABuilding {
         mediumParam.size = 26;
         mediumFont = boldGen.generateFont(mediumParam);
 
+        FreeTypeFontGenerator.FreeTypeFontParameter smallParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        smallParam.size = 20;
+        smallFont = regularGen.generateFont(smallParam);
+
         lightGen.dispose();
         regularGen.dispose();
         boldGen.dispose();
@@ -368,18 +372,18 @@ public class Barn extends ABuilding {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
 
-        float btnScale = 0.8f;
+        float btnScale = 0.6f;
         upgradeBg.setSize(upgradeBg.getWidth() * btnScale, upgradeBg.getHeight() * btnScale);
 
         float btnY = 40f;
-        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f - 5f;
+        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f;
         upgradeBg.setPosition(btnX, btnY);
         uiRoot.addActor(upgradeBg);
 
-        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumBigFont, Color.valueOf("5A4630")));
+        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
         upgradeLabel.pack();
         upgradeLabel.setPosition(
-                btnX + 60,
+                btnX + 50,
                 btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
         uiRoot.addActor(upgradeLabel);
 
@@ -387,18 +391,18 @@ public class Barn extends ABuilding {
             coinTex = new Texture(Gdx.files.internal("Figma/icon/coin.png"));
         }
         coinIcon = new Image(coinTex);
-        float coinScale = 0.35f;
+        float coinScale = 0.30f;
         coinIcon.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);
         coinIcon.setPosition(
-                upgradeLabel.getX() + upgradeLabel.getWidth() + 45,
+                upgradeLabel.getX() + upgradeLabel.getWidth() + 25,
                 btnY + (upgradeBg.getHeight() - coinIcon.getHeight()) / 2f);
         uiRoot.addActor(coinIcon);
 
         priceLabel = new Label(String.valueOf(getUpgradeCost()),
-                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
         priceLabel.pack();
         priceLabel.setPosition(
-                coinIcon.getX() + coinIcon.getWidth() + 10,
+                coinIcon.getX() + coinIcon.getWidth() + 5,
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
 
