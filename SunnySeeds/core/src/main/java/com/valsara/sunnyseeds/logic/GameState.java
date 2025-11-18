@@ -17,6 +17,7 @@ import com.valsara.sunnyseeds.entities.ResourceStack;
 import com.valsara.sunnyseeds.entities.ResourceType;
 import com.valsara.sunnyseeds.entities.Well;
 import com.valsara.sunnyseeds.Assets;
+import com.valsara.sunnyseeds.Constants;
 import com.badlogic.gdx.audio.Sound;
 
 public class GameState {
@@ -43,6 +44,8 @@ public class GameState {
     private static final int DAY_START_MINUTES = 6 * 60;
     private static final int NIGHT_START_MINUTES = 21 * 60;
     private static final String DEFAULT_SAVE_FILE = "savegame.json";
+    private static final int PARAMETERS_TILE_X = Constants.MAP_WIDTH - 1;
+    private static final int PARAMETERS_TILE_Y = Constants.MAP_HEIGHT - 1;
 
     public GameState() {
         init();
@@ -124,6 +127,11 @@ public class GameState {
     }
 
     public void selectBuildingAt(int tileX, int tileY) {
+        if (isParametersTile(tileX, tileY)) {
+            selectedBuilding = null;
+            System.out.println("Clicked on parameters tile");
+            return;
+        }
         ABuilding building = getBuildingAt(tileX, tileY);
         selectedBuilding = building;
         if (building != null) {
@@ -261,6 +269,10 @@ public class GameState {
 
     public ResourceStack getMoney() {
         return money;
+    }
+
+    public boolean isParametersTile(int x, int y) {
+        return x == PARAMETERS_TILE_X && y == PARAMETERS_TILE_Y;
     }
 
     // ---------- Sauvegarde / chargement ----------

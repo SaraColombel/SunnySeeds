@@ -24,7 +24,19 @@ public class Assets {
     public Texture flower_blueTexture;
     public Texture flower_blue_LTexture;
     public Texture flower_blue_RTexture;
+    public Texture flower_orangeTexture;
+    public Texture flower_orange_LTexture;
+    public Texture flower_orange_RTexture;
+    public Texture flower_yellowTexture;
+    public Texture flower_yellow_LTexture;
+    public Texture flower_yellow_RTexture;
+    public Texture flower_yellow2Texture;
+    public Texture flower_yellow2_LTexture;
+    public Texture flower_yellow2_RTexture;
     public Animation<TextureRegion> flowerBlueAnimation;
+    public Animation<TextureRegion> flowerOrangeAnimation;
+    public Animation<TextureRegion> flowerYellowAnimation;
+    public Animation<TextureRegion> flowerYellow2Animation;
     public Texture wheatStage1LeftTexture;
     public Texture wheatStage1CenterTexture;
     public Texture wheatStage1RightTexture;
@@ -62,6 +74,9 @@ public class Assets {
     public Texture rockbig1Texture;
     public Texture rockbig2Texture;
     public Texture SunnySeedsTexture;
+    public Texture bush1Texture;
+    public Texture bushpotTexture;
+    public Texture parameters;
     public Sound clickSound;
     private static final String[] CLICK_SOUND_CANDIDATES = { "click.mp3", "click.wav", "click.ogg" };
 
@@ -115,6 +130,15 @@ public class Assets {
         flower_blueTexture = new Texture(Gdx.files.internal("flower_blue.png"));
         flower_blue_LTexture = new Texture(Gdx.files.internal("flower_blue_L.png"));
         flower_blue_RTexture = new Texture(Gdx.files.internal("flower_blue_R.png"));
+        flower_orangeTexture = new Texture(Gdx.files.internal("flower_orange.png"));
+        flower_orange_LTexture = new Texture(Gdx.files.internal("flower_orange_left1.png"));
+        flower_orange_RTexture = new Texture(Gdx.files.internal("flower_orange_right1.png"));
+        flower_yellowTexture = new Texture(Gdx.files.internal("flower_yellow.png"));
+        flower_yellow_LTexture = new Texture(Gdx.files.internal("flower_yellow_left1.png"));
+        flower_yellow_RTexture = new Texture(Gdx.files.internal("flower_yellow_right1.png"));
+        flower_yellow2Texture = new Texture(Gdx.files.internal("flower_yellow_2.png"));
+        flower_yellow2_LTexture = new Texture(Gdx.files.internal("flower_yellow2_left1.png"));
+        flower_yellow2_RTexture = new Texture(Gdx.files.internal("flower_yellow2_right1.png"));
         wheatStage1LeftTexture = new Texture(Gdx.files.internal("wheat_1_left1.png"));
         wheatStage1CenterTexture = new Texture(Gdx.files.internal("wheat_1.png"));
         wheatStage1RightTexture = new Texture(Gdx.files.internal("wheat_1_right1.png"));
@@ -152,6 +176,10 @@ public class Assets {
         rockbig1Texture = new Texture(Gdx.files.internal("rock_big1.png"));
         rockbig2Texture = new Texture(Gdx.files.internal("rock_big2.png"));
         SunnySeedsTexture = new Texture(Gdx.files.internal("SunnySeeds.png"));
+        bush1Texture = new Texture(Gdx.files.internal("bush1.png"));
+        bushpotTexture = new Texture(Gdx.files.internal("bush_pot.png"));
+        parameters = new Texture(Gdx.files.internal("parameters.png"));
+
         clickSound = loadClickSound();
         ambientMusic = loadMusic("Song 1.wav");
         barnSelectSound = loadSound("barn.wav");
@@ -181,6 +209,29 @@ public class Assets {
 
         flowerBlueAnimation = new Animation<>(0.3f, flowerBlueFrames);
         flowerBlueAnimation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+        TextureRegion[] flowerOrangeFrames = new TextureRegion[] {
+                new TextureRegion(flower_orangeTexture),
+                new TextureRegion(flower_orange_LTexture),
+                new TextureRegion(flower_orange_RTexture)
+        };
+        flowerOrangeAnimation = new Animation<>(0.3f, flowerOrangeFrames);
+        flowerOrangeAnimation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+
+        TextureRegion[] flowerYellowFrames = new TextureRegion[] {
+                new TextureRegion(flower_yellowTexture),
+                new TextureRegion(flower_yellow_LTexture),
+                new TextureRegion(flower_yellow_RTexture)
+        };
+        flowerYellowAnimation = new Animation<>(0.3f, flowerYellowFrames);
+        flowerYellowAnimation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+
+        TextureRegion[] flowerYellow2Frames = new TextureRegion[] {
+                new TextureRegion(flower_yellow2Texture),
+                new TextureRegion(flower_yellow2_LTexture),
+                new TextureRegion(flower_yellow2_RTexture)
+        };
+        flowerYellow2Animation = new Animation<>(0.3f, flowerYellow2Frames);
+        flowerYellow2Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
 
         TextureRegion wheatStage1Left = new TextureRegion(wheatStage1LeftTexture);
         TextureRegion wheatStage1Center = new TextureRegion(wheatStage1CenterTexture);
@@ -258,6 +309,15 @@ public class Assets {
         flower_blueTexture.dispose();
         flower_blue_LTexture.dispose();
         flower_blue_RTexture.dispose();
+        disposeTexture(flower_orangeTexture);
+        disposeTexture(flower_orange_LTexture);
+        disposeTexture(flower_orange_RTexture);
+        disposeTexture(flower_yellowTexture);
+        disposeTexture(flower_yellow_LTexture);
+        disposeTexture(flower_yellow_RTexture);
+        disposeTexture(flower_yellow2Texture);
+        disposeTexture(flower_yellow2_LTexture);
+        disposeTexture(flower_yellow2_RTexture);
         wheatStage1LeftTexture.dispose();
         wheatStage1CenterTexture.dispose();
         wheatStage1RightTexture.dispose();
@@ -286,6 +346,11 @@ public class Assets {
         splash2Texture.dispose();
         splash3Texture.dispose();
         splash4Texture.dispose();
+        rockbig1Texture.dispose();
+        rockbig2Texture.dispose();
+        bush1Texture.dispose();
+        bushpotTexture.dispose();
+        parameters.dispose();
         disposeTexture(storm1Texture);
         disposeTexture(storm2Texture);
         disposeTexture(storm3Texture);
@@ -359,7 +424,7 @@ public class Assets {
             }
         }
         Animation<TextureRegion> anim = new Animation<>(0.08f, regions);
-        anim.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+        anim.setPlayMode(Animation.PlayMode.NORMAL);
         return anim;
     }
 
