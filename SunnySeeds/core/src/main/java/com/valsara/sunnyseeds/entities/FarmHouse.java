@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
@@ -160,6 +161,7 @@ public class FarmHouse extends ABuilding {
     private Texture tradeCardTex;
     private Texture wheatIconTex, waterIconTex, carrotIconTex, carrotSeedIconTex, wheatSeedIconTex, coinTex,
             flourIconTex;
+    private static final double SELL_PRICE_MULTIPLIER_ON_UPGRADE = 1.2;
 
     /**
      * Crée une FarmHouse avec sa position sur la map, son niveau max
@@ -192,7 +194,7 @@ public class FarmHouse extends ABuilding {
         sellPrices.put(ResourceType.WHEAT, 10);
         sellPrices.put(ResourceType.WHEAT_SEED, 2);
         sellPrices.put(ResourceType.CARROT, 7);
-        sellPrices.put(ResourceType.FLOUR, 20);
+        sellPrices.put(ResourceType.FLOUR, 40);
     }
 
     /**
@@ -646,7 +648,7 @@ public class FarmHouse extends ABuilding {
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
 
-        upgradeBg.addListener(new ClickListener() {
+        ClickListener upgradeListener = new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 if (upgrade()) {
@@ -656,7 +658,14 @@ public class FarmHouse extends ABuilding {
                     MessageOverlay.show(uiStage, "Amélioration impossible", false, mediumFont);
                 }
             }
-        });
+        };
+        upgradeBg.addListener(upgradeListener);
+        upgradeLabel.setTouchable(Touchable.enabled);
+        upgradeLabel.addListener(upgradeListener);
+        coinIcon.setTouchable(Touchable.enabled);
+        coinIcon.addListener(upgradeListener);
+        priceLabel.setTouchable(Touchable.enabled);
+        priceLabel.addListener(upgradeListener);
     }
 
     @Override
@@ -674,8 +683,17 @@ public class FarmHouse extends ABuilding {
         boolean upgraded = super.upgrade();
         if (upgraded) {
             gameState.playUpgradeSound();
+            multiplySellPrices();
         }
         return upgraded;
+    }
+
+    private void multiplySellPrices() {
+        for (Map.Entry<ResourceType, Integer> entry : sellPrices.entrySet()) {
+            int current = entry.getValue() != null ? entry.getValue() : 0;
+            int updated = (int) Math.ceil(current * SELL_PRICE_MULTIPLIER_ON_UPGRADE);
+            entry.setValue(Math.max(1, updated));
+        }
     }
 
     /**

@@ -159,7 +159,7 @@ public class Well extends ABuilding {
         createLayout(uiStage);
         addTitles();
         buildWellUI(uiStage);
-        addUpgradeButton();
+        addUpgradeButton(uiStage);
         addWaterStatus();
 
         uiStage.addActor(uiRoot);
@@ -273,7 +273,7 @@ public class Well extends ABuilding {
         Texture stockerTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
         Image stockerBg = new Image(stockerTex);
 
-        float btnScale = 0.7f;
+        float btnScale = 0.6f;
         stockerBg.setSize(stockerBg.getWidth() * btnScale, stockerBg.getHeight() * btnScale);
 
         float btnX = (background.getWidth() - stockerBg.getWidth()) / 2f;
@@ -310,29 +310,37 @@ public class Well extends ABuilding {
         waterStockLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(waterStockLabel);
 
-        // Clic sur le bouton "Arroser"
+        Runnable collectAction = () -> {
+            if (gameState == null || gameState.getBarn() == null) {
+                MessageOverlay.show(uiStage, "Impossible de stocker (contexte manquant)", false, boldFont);
+                return;
+            }
+            if (currentWater <= 0) {
+                MessageOverlay.show(uiStage, "Puits vide", false, boldFont);
+                return;
+            }
+
+            int stored = Well.this.collectWater(gameState.getBarn(), currentWater);
+
+            if (stored > 0) {
+                MessageOverlay.show(uiStage, "Stocké " + stored + " eau", true, boldFont);
+            } else {
+                MessageOverlay.show(uiStage, "Grange pleine, impossible de stocker", false, boldFont);
+            }
+
+            uiStage.clear();
+            Well.this.renderUI(uiStage);
+        };
         stockerBg.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-
-                int stored = Well.this.collectWater(gameState.getBarn(), currentWater);
-
-                if (stored > 0) {
-                    System.out.println("Stocké " + stored + " eau dans la grange.");
-                } else {
-                    MessageOverlay.show(uiStage, "Grange pleine, impossible de stocker", false, mediumFont);
-                    System.out.println("Impossible de stocker : grange pleine.");
-                }
-
-                uiStage.clear();
-                Well.this.renderUI(uiStage);
+                collectAction.run();
             }
-
         });
     }
 
     // Bouton d'upgrade
-    private void addUpgradeButton() {
+    private void addUpgradeButton(Stage uiStage) {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
 
@@ -356,18 +364,52 @@ public class Well extends ABuilding {
         uiRoot.addActor(coinIconLocal);
 
         priceLabel = new Label(String.valueOf(getUpgradeCost()),
-                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
+                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
         priceLabel.setPosition(coinIconLocal.getX() + coinIconLocal.getWidth() + 5,
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
 
-        upgradeBg.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                upgrade();
+        Runnable upgradeAction = () -> {
+            int requiredLevel = 2;
+            int farmLevel = gameState != null ? gameState.getFarmLevel() : level;
+            if (farmLevel < requiredLevel) {
+                MessageOverlay.show(uiStage, "Maison niveau 2 requis", false, boldFont);
+                return;
+            }
+            int cost = getUpgradeCost();
+            int money = gameState != null && gameState.getBarn() != null
+                    ? gameState.getBarn().getQuantity(ResourceType.MONEY)
+                    : 0;
+            if (money < cost) {
+                MessageOverlay.show(uiStage, "Pas assez de pièces", false, boldFont);
+                return;
+            }
+
+            if (gameState != null && gameState.getBarn() != null) {
+                gameState.getBarn().remove(ResourceType.MONEY, cost);
+            }
+            if (upgrade()) {
+                if (gameState != null) {
+                    gameState.playUpgradeSound();
+                }
+                MessageOverlay.show(uiStage, "Puits amélioré", true, boldFont);
                 priceLabel.setText(String.valueOf(getUpgradeCost()));
             }
-        });
+        };
+
+        ClickListener upgradeListener = new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                upgradeAction.run();
+            }
+        };
+        upgradeBg.addListener(upgradeListener);
+        upgradeLabel.setTouchable(Touchable.enabled);
+        upgradeLabel.addListener(upgradeListener);
+        coinIconLocal.setTouchable(Touchable.enabled);
+        coinIconLocal.addListener(upgradeListener);
+        priceLabel.setTouchable(Touchable.enabled);
+        priceLabel.addListener(upgradeListener);
     }
 
     private void centerUiRoot(Stage uiStage) {

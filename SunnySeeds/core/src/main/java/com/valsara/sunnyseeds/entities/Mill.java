@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -57,6 +58,8 @@ public class Mill extends ABuilding {
     private GameState gameState;
     private float timeRemainingHours = 0f;
     private boolean millingInProgress = false;
+    private int flourBatchPending = 0;
+    private boolean millingCompleted = false;
 
     @Override
     public void renderUI(Stage uiStage) {
@@ -67,7 +70,7 @@ public class Mill extends ABuilding {
         }
         createLayout(uiStage);
         addTitles();
-        if (millingInProgress) {
+        if (millingInProgress || millingCompleted) {
             buildMillUsedUI();
         } else {
             buildMillRestUI(uiStage);
@@ -140,7 +143,7 @@ public class Mill extends ABuilding {
         uiRoot.addActor(uiTitle);
 
         // Sous-titre : état courant
-        String statusText = millingInProgress ? "En cours" : "Au repos";
+        String statusText = millingCompleted ? "Terminé" : (millingInProgress ? "En cours" : "Au repos");
         statusLabel = new Label(statusText, new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
         statusLabel.setAlignment(Align.center);
         centerLabelHorizontally(statusLabel, background.getHeight() - 115);
@@ -243,56 +246,9 @@ public class Mill extends ABuilding {
         grindCostLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(grindCostLabel);
 
-        grindBg.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                if (farmHouse != null && farmHouse.getLevel() < 2) {
-                    MessageOverlay.show(uiStage, "Débloquer la maison niveau 2.", false, boldFont);
-                    return;
-                }
-
-                if (gameState == null) {
-                    Gdx.app.error("Mill", "GameState manquant pour lancer la mouture.");
-                    MessageOverlay.show(uiStage, "Impossible de lancer la mouture", false, boldFont);
-                    return;
-                }
-
-                Barn barn = gameState.getBarn();
-                if (barn == null) {
-                    Gdx.app.error("Mill", "Barn manquant pour lancer la mouture.");
-                    MessageOverlay.show(uiStage, "Impossible de lancer la mouture", false, boldFont);
-                    return;
-                }
-
-                int availableWheat = barn.getQuantity(ResourceType.WHEAT);
-                if (availableWheat < wheatCostPerFlour) {
-                    MessageOverlay.show(uiStage, "Pas assez de blé (" + availableWheat + "/" + wheatCostPerFlour + ")",
-                            false,
-                            boldFont);
-                    return;
-                }
-
-                ResourceStack flourStack = new ResourceStack(ResourceType.FLOUR, flourProduced);
-                if (!barn.canStore(flourStack)) {
-                    MessageOverlay.show(uiStage, "Pas assez de place pour stocker la farine", false, boldFont);
-                    return;
-                }
-
-                barn.remove(ResourceType.WHEAT, wheatCostPerFlour);
-                barn.store(flourStack);
-
-                MessageOverlay.show(uiStage,
-                        "Mouture lancée : -" + wheatCostPerFlour + " blé, +" + flourProduced + " farine",
-                        true,
-                        boldFont);
-                Gdx.app.log("Mill", "Mouture effectuée. Blé restant : " + barn.getQuantity(ResourceType.WHEAT));
-
-                millingInProgress = true;
-                setMillingTimeRemaining(millingDurationHours);
-                uiStage.clear();
-                Mill.this.renderUI(uiStage);
-            }
-        });
+        attachClick(grindBg, uiStage, () -> handleGrindClick(uiStage));
+        attachClick(grindLabel, uiStage, () -> handleGrindClick(uiStage));
+        attachClick(wheatIcon, uiStage, () -> handleGrindClick(uiStage));
     }
 
     private void buildMillUsedUI() {
@@ -305,23 +261,57 @@ public class Mill extends ABuilding {
         flourIndicator.setPosition(indicatorX, indicatorY);
         uiRoot.addActor(flourIndicator);
 
-        flourTimeRemainingLabel = new Label(
-                "Temps restant :",
-                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
-        flourTimeRemainingLabel.pack();
-        flourTimeRemainingLabel.setPosition(
-                indicatorX + flourIndicator.getWidth() / 2f - flourTimeRemainingLabel.getWidth() / 2f,
-                indicatorY - 70f);
-        uiRoot.addActor(flourTimeRemainingLabel);
+        Texture collectTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
+        Image collectBg = new Image(collectTex);
+        float collectScale = 0.5f;
+        collectBg.setSize(collectBg.getWidth() * collectScale, collectBg.getHeight() * collectScale);
 
-        timeRemaining = new Label(
-                formatDuration(timeRemainingHours > 0 ? timeRemainingHours : millingDurationHours),
-                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
-        timeRemaining.pack();
-        timeRemaining.setPosition(
-                indicatorX + flourIndicator.getWidth() / 2f - timeRemaining.getWidth() / 2f,
-                flourTimeRemainingLabel.getY() - timeRemaining.getHeight() - 8f);
-        uiRoot.addActor(timeRemaining);
+        if (!millingCompleted) {
+            flourTimeRemainingLabel = new Label(
+                    "Temps restant :",
+                    new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
+            flourTimeRemainingLabel.pack();
+            flourTimeRemainingLabel.setPosition(
+                    indicatorX + flourIndicator.getWidth() / 2f - flourTimeRemainingLabel.getWidth() / 2f,
+                    indicatorY - 70f);
+            uiRoot.addActor(flourTimeRemainingLabel);
+
+            timeRemaining = new Label(
+                    formatDuration(timeRemainingHours > 0 ? timeRemainingHours : millingDurationHours),
+                    new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+            timeRemaining.pack();
+            timeRemaining.setPosition(
+                    indicatorX + flourIndicator.getWidth() / 2f - timeRemaining.getWidth() / 2f,
+                    flourTimeRemainingLabel.getY() - timeRemaining.getHeight() - 8f);
+            uiRoot.addActor(timeRemaining);
+        }
+
+        float btnX = indicatorX + (flourIndicator.getWidth() - collectBg.getWidth()) / 2f;
+        float btnY;
+        if (millingCompleted) {
+            btnY = indicatorY - collectBg.getHeight() - 40f;
+        } else {
+            btnY = timeRemaining.getY() - collectBg.getHeight() - 20f;
+        }
+        collectBg.setPosition(btnX, btnY);
+        uiRoot.addActor(collectBg);
+
+        Label collectLabel = new Label(
+                millingCompleted ? "Récupérer" : "En cours...",
+                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
+        collectLabel.pack();
+        collectLabel.setPosition(
+                btnX + (collectBg.getWidth() - collectLabel.getWidth()) / 2f,
+                btnY + (collectBg.getHeight() - collectLabel.getHeight()) / 2f);
+        collectLabel.setTouchable(Touchable.disabled);
+        uiRoot.addActor(collectLabel);
+
+        if (millingCompleted) {
+            attachClick(collectBg, uiRoot.getStage(), () -> handleCollect(uiRoot.getStage()));
+            attachClick(collectLabel, uiRoot.getStage(), () -> handleCollect(uiRoot.getStage()));
+        } else {
+            collectBg.setTouchable(Touchable.disabled);
+        }
     }
 
     public void setMillingTimeRemaining(float hoursLeft) {
@@ -329,6 +319,10 @@ public class Mill extends ABuilding {
         if (timeRemaining != null) {
             timeRemaining.setText(formatDuration(timeRemainingHours));
         }
+    }
+
+    public boolean hasCollectibleFlour() {
+        return millingCompleted && flourBatchPending > 0;
     }
 
     public void update(float delta) {
@@ -345,7 +339,27 @@ public class Mill extends ABuilding {
 
         if (timeRemainingHours <= 0f) {
             millingInProgress = false;
+            millingCompleted = true;
+            timeRemainingHours = 0f;
+            if (timeRemaining != null) {
+                timeRemaining.setText(formatDuration(timeRemainingHours));
+            }
         }
+    }
+
+    private void startMilling(Barn barn, Stage uiStage) {
+        millingInProgress = true;
+        millingCompleted = false;
+        flourBatchPending = flourProduced;
+        barn.remove(ResourceType.WHEAT, wheatCostPerFlour);
+        setMillingTimeRemaining(millingDurationHours);
+        MessageOverlay.show(uiStage,
+                "Mouture lancée : -" + wheatCostPerFlour + " blé",
+                true,
+                boldFont);
+        Gdx.app.log("Mill", "Mouture démarrée. Blé restant : " + barn.getQuantity(ResourceType.WHEAT));
+        uiStage.clear();
+        Mill.this.renderUI(uiStage);
     }
 
     private String formatDuration(float hours) {
@@ -359,6 +373,84 @@ public class Mill extends ABuilding {
             return h + "h";
         }
         return m + "min";
+    }
+
+    private void handleCollect(Stage uiStage) {
+        if (!millingCompleted || flourBatchPending <= 0) {
+            return;
+        }
+        if (gameState == null) {
+            MessageOverlay.show(uiStage, "Impossible de récupérer (pas de contexte)", false, boldFont);
+            return;
+        }
+        Barn barn = gameState.getBarn();
+        if (barn == null) {
+            MessageOverlay.show(uiStage, "Impossible de récupérer (pas de grange)", false, boldFont);
+            return;
+        }
+
+        ResourceStack flourStack = new ResourceStack(ResourceType.FLOUR, flourBatchPending);
+        if (!barn.canStore(flourStack)) {
+            MessageOverlay.show(uiStage, "Pas assez de place pour la farine", false, boldFont);
+            return;
+        }
+
+        barn.store(flourStack);
+        millingCompleted = false;
+        flourBatchPending = 0;
+        MessageOverlay.show(uiStage, "Farine récupérée", true, boldFont);
+        uiStage.clear();
+        Mill.this.renderUI(uiStage);
+    }
+
+    private void handleGrindClick(Stage uiStage) {
+        if (farmHouse != null && farmHouse.getLevel() < 2) {
+            MessageOverlay.show(uiStage, "Débloquer la maison niveau 2.", false, boldFont);
+            return;
+        }
+
+        if (gameState == null) {
+            Gdx.app.error("Mill", "GameState manquant pour lancer la mouture.");
+            MessageOverlay.show(uiStage, "Impossible de lancer la mouture", false, boldFont);
+            return;
+        }
+
+        Barn barn = gameState.getBarn();
+        if (barn == null) {
+            Gdx.app.error("Mill", "Barn manquant pour lancer la mouture.");
+            MessageOverlay.show(uiStage, "Impossible de lancer la mouture", false, boldFont);
+            return;
+        }
+
+        int availableWheat = barn.getQuantity(ResourceType.WHEAT);
+        if (availableWheat < wheatCostPerFlour) {
+            MessageOverlay.show(uiStage, "Pas assez de blé (" + availableWheat + "/" + wheatCostPerFlour + ")",
+                    false,
+                    boldFont);
+            return;
+        }
+
+        // On vérifie la capacité future avant de lancer la mouture
+        ResourceStack flourStackPreview = new ResourceStack(ResourceType.FLOUR, flourProduced);
+        if (!barn.canStore(flourStackPreview)) {
+            MessageOverlay.show(uiStage, "Pas assez de place pour stocker la farine", false, boldFont);
+            return;
+        }
+
+        startMilling(barn, uiStage);
+    }
+
+    private void attachClick(Actor actor, Stage uiStage, Runnable action) {
+        if (actor == null || action == null) {
+            return;
+        }
+        actor.setTouchable(Touchable.enabled);
+        actor.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                action.run();
+            }
+        });
     }
 
     private void addUpgradeButton() {

@@ -15,7 +15,6 @@ import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
 import com.valsara.sunnyseeds.ui.MessageOverlay;
 import com.valsara.sunnyseeds.entities.ResourceType;
-import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 import java.util.*;
 import java.util.function.Supplier;
@@ -661,11 +660,11 @@ public class Field extends ABuilding {
             ResourceType seedType = plant.getSeedType();
 
             if (barn.getQuantity(seedType) < seedCost) {
-                MessageOverlay.show(uiStage, "Pas assez de graines", false, mediumFont);
+                MessageOverlay.show(uiStage, "Pas assez de graines", false, boldFont);
                 return;
             }
             if (barn.getQuantity(ResourceType.MONEY) < moneyCost) {
-                MessageOverlay.show(uiStage, "Pas assez de pièces", false, mediumFont);
+                MessageOverlay.show(uiStage, "Pas assez de pièces", false, boldFont);
                 return;
             }
 
@@ -744,7 +743,7 @@ public class Field extends ABuilding {
                     Barn barn = gameState.getBarn();
                     int cost = MAX_WATER - waterLevel;
                     if (barn != null && barn.getQuantity(ResourceType.WATER) < cost) {
-                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, mediumFont);
+                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, boldFont);
                         return;
                     }
                     gameState.waterField(col, row);
@@ -932,7 +931,7 @@ public class Field extends ABuilding {
                     Barn barn = gameState.getBarn();
                     int cost = MAX_WATER - waterLevel;
                     if (barn != null && barn.getQuantity(ResourceType.WATER) < cost) {
-                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, mediumFont);
+                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, boldFont);
                         return;
                     }
                     gameState.waterField(col, row);

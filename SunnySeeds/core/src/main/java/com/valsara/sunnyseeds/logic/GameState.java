@@ -81,7 +81,7 @@ public class GameState {
         barn = new Barn(20, 11, 7, 4, 3);
         barn.setGameState(this);
         barn.store(new ResourceStack(ResourceType.MONEY, 500));
-        barn.store(new ResourceStack(ResourceType.WATER, 200));
+        barn.store(new ResourceStack(ResourceType.WATER, 100));
 
         farmHouse = new FarmHouse(13, 12, 3, 3, 2);
         farmHouse.setGameState(this);
@@ -284,6 +284,10 @@ public class GameState {
 
     public Well getWell() {
         return well;
+    }
+
+    public Mill getMill() {
+        return mill;
     }
 
     public ResourceStack getMoney() {

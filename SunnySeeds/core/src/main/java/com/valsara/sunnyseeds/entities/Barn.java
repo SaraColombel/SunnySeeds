@@ -31,7 +31,7 @@ public class Barn extends ABuilding {
     private Image background, upgradeBg, coinIcon;
     private Label titleLabel, levelLabel, upgradeLabel, priceLabel;
     private BitmapFont levelFont, mediumFont, rowFont, blackFont, smallFont, mediumBigFont;
-    private Texture rowBgTex, coinTex, seedTex, wheatIconTex, carrotIconTex, waterIconTex;
+    private Texture rowBgTex, coinTex, seedTex, wheatIconTex, carrotIconTex, waterIconTex, flourIconTex;
     private Map<ResourceType, Texture> resourceIcons;
     private GameState gameState;
 
@@ -230,13 +230,14 @@ public class Barn extends ABuilding {
         wheatIconTex = new Texture(Gdx.files.internal("Figma/icon/wheat_icon.png"));
         carrotIconTex = new Texture(Gdx.files.internal("Figma/icon/carrot_icon.png"));
         waterIconTex = new Texture(Gdx.files.internal("Figma/icon/water.png"));
+        flourIconTex = new Texture(Gdx.files.internal("Figma/icon/flour.png"));
 
         resourceIcons = new EnumMap<>(ResourceType.class);
         resourceIcons.put(ResourceType.WHEAT, wheatIconTex);
         resourceIcons.put(ResourceType.CARROT, carrotIconTex);
         resourceIcons.put(ResourceType.WHEAT_SEED, seedTex);
         resourceIcons.put(ResourceType.CARROT_SEED, seedTex);
-        resourceIcons.put(ResourceType.FLOUR, wheatIconTex);
+        resourceIcons.put(ResourceType.FLOUR, flourIconTex);
         resourceIcons.put(ResourceType.WATER, waterIconTex);
         resourceIcons.put(ResourceType.MONEY, coinTex);
     }
@@ -272,7 +273,7 @@ public class Barn extends ABuilding {
         };
 
         float firstRowY = background.getHeight() - 190f;
-        float spacing = 60f;
+        float spacing = 65f;
         int playerLevel = getPlayerLevel();
 
         float currentY = firstRowY;

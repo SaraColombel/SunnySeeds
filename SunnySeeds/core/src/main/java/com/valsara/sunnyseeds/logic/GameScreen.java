@@ -60,7 +60,8 @@ public class GameScreen implements Screen {
     private static final float WIND_MAX_SCALE = 0.1f; // ajustable par la suite
     private static final float WIND_AREA_HEIGHT = Constants.MAP_HEIGHT * Constants.TILE_SIZE;
     // Durée visée : 30 à 90 minutes in‑game.
-    // Avec TIME_SPEED = 60 (1s IRL = 1 min IG), cela donne 30 à 90 secondes réelles.
+    // Avec TIME_SPEED = 60 (1s IRL = 1 min IG), cela donne 30 à 90 secondes
+    // réelles.
     private static final float RAIN_DURATION_MIN = 30f;
     private static final float RAIN_DURATION_MAX = 90f;
     private static final float RAIN_GAP_MIN = 600f;
@@ -73,7 +74,8 @@ public class GameScreen implements Screen {
     private static final float RAIN_SPLASH_AMBIENT_RATE = 14f; // splash décoratifs plus nombreux
     private static final float STORM_DURATION_MIN = 5f * 60f;
     private static final float STORM_DURATION_MAX = 12f * 60f;
-    // Cooldown exprimé en secondes réelles (1s IRL = 1 min IG) pour coïncider avec la durée de la pluie
+    // Cooldown exprimé en secondes réelles (1s IRL = 1 min IG) pour coïncider avec
+    // la durée de la pluie
     private static final float STORM_COOLDOWN_MIN = 20f;
     private static final float STORM_COOLDOWN_MAX = 50f;
     private static final float LIGHTNING_INTERVAL_MIN = 0.25f;
@@ -191,6 +193,10 @@ public class GameScreen implements Screen {
                 && well.getCurrentWater() >= well.getMaxWater()) {
             drawIndicatorAbove(well, assets.indicatorWellTexture, 8f, gameTime);
         }
+        if (assets.indicatorFlourTexture != null && gameState.getMill() != null
+                && gameState.getMill().hasCollectibleFlour()) {
+            drawIndicatorAbove(gameState.getMill(), assets.indicatorFlourTexture, 8f, gameTime);
+        }
         drawWeatherSprites(delta);
         drawWindSprites(delta);
 
@@ -215,7 +221,6 @@ public class GameScreen implements Screen {
             if (hit != null) {
                 // Clique sur l'interface
                 // On laisse les ClickListener de Scene2D faire leur boulot
-                System.out.println("Clicked on UI: " + hit.getClass().getSimpleName());
                 return;
             }
             // Clique sur la map
@@ -681,7 +686,9 @@ public class GameScreen implements Screen {
             this.y = y;
             this.speedX = speedX;
             this.speedY = speedY;
-            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; // corrige l’orientation du sprite
+            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; // corrige
+                                                                                                 // l’orientation du
+                                                                                                 // sprite
         }
 
         void update(float delta) {
@@ -778,7 +785,8 @@ public class GameScreen implements Screen {
         float extraAngular = randRange(70f, 130f);
 
         float visibleMaxX = Constants.MAP_WIDTH * Constants.TILE_SIZE + region.getRegionWidth() * scale;
-        // Démarre juste à la limite de la zone de vie pour éviter l'élimination immédiate
+        // Démarre juste à la limite de la zone de vie pour éviter l'élimination
+        // immédiate
         float startX = visibleMaxX;
         float startY = randRange(0f, WIND_AREA_HEIGHT - region.getRegionHeight() * scale);
 
