@@ -562,6 +562,7 @@ public class Field extends ABuilding {
 
         float iconY = rowBg.getY() + 12;
         float x = rowBg.getX() + 20;
+        float spacing = 5f;
 
         // eau
         Image water = createSmallIcon(waterTex);
@@ -571,10 +572,10 @@ public class Field extends ABuilding {
         Label waterCostLabel = new Label(template.getWaterConsumptionPerHour() + "/h",
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
         waterCostLabel.pack();
-        waterCostLabel.setPosition(water.getX() + water.getWidth() + 2, iconY - 3);
+        waterCostLabel.setPosition(water.getX() + water.getWidth() + spacing, iconY - 3);
         uiRoot.addActor(waterCostLabel);
 
-        float costSpacing = 12f;
+        float costSpacing = 20f;
 
         // graines
         Image seed = createSmallIcon(seedTex);
@@ -583,7 +584,7 @@ public class Field extends ABuilding {
 
         Label seedLabel = new Label(String.valueOf(template.getPlantingSeedCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
-        seedLabel.setPosition(seed.getX() + seed.getWidth() + 5, iconY - 3);
+        seedLabel.setPosition(seed.getX() + seed.getWidth() + spacing, iconY - 3);
         uiRoot.addActor(seedLabel);
 
         // pièces
@@ -593,7 +594,7 @@ public class Field extends ABuilding {
 
         Label moneyLabel = new Label(String.valueOf(template.getPlantingMoneyCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
-        moneyLabel.setPosition(coin.getX() + coin.getWidth() + 5, iconY - 3);
+        moneyLabel.setPosition(coin.getX() + coin.getWidth() + spacing, iconY - 3);
         uiRoot.addActor(moneyLabel);
 
         // icône rond à droite (dispo / grisée)
