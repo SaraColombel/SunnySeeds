@@ -65,6 +65,8 @@ public class GameScreen implements Screen {
     // Durée visée : 30 à 90 minutes in‑game.
     // Avec TIME_SPEED = 60 (1s IRL = 1 min IG), cela donne 30 à 90 secondes
     // réelles.
+    // Avec TIME_SPEED = 60 (1s IRL = 1 min IG), cela donne 30 à 90 secondes
+    // réelles.
     private static final float RAIN_DURATION_MIN = 30f;
     private static final float RAIN_DURATION_MAX = 90f;
     private static final float RAIN_GAP_MIN = 600f;
@@ -244,6 +246,10 @@ public class GameScreen implements Screen {
                 && well.getCurrentWater() >= well.getMaxWater()) {
             drawIndicatorAbove(well, assets.indicatorWellTexture, 8f, gameTime);
         }
+        if (assets.indicatorFlourTexture != null && gameState.getMill() != null
+                && gameState.getMill().hasCollectibleFlour()) {
+            drawIndicatorAbove(gameState.getMill(), assets.indicatorFlourTexture, 8f, gameTime);
+        }
         drawWeatherSprites(delta);
         drawWindSprites(delta);
         if (lightningFlashTimer > 0f && whitePixel != null) {
@@ -278,7 +284,6 @@ public class GameScreen implements Screen {
             if (hit != null) {
                 // Clique sur l'interface
                 // On laisse les ClickListener de Scene2D faire leur boulot
-                System.out.println("Clicked on UI: " + hit.getClass().getSimpleName());
                 return;
             }
             // Clique sur la map
@@ -863,6 +868,8 @@ public class GameScreen implements Screen {
         float extraAngular = randRange(70f, 130f);
 
         float visibleMaxX = Constants.MAP_WIDTH * Constants.TILE_SIZE + region.getRegionWidth() * scale;
+        // Démarre juste à la limite de la zone de vie pour éviter l'élimination
+        // immédiate
         // Démarre juste à la limite de la zone de vie pour éviter l'élimination
         // immédiate
         float startX = visibleMaxX;

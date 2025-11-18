@@ -15,7 +15,6 @@ import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
 import com.valsara.sunnyseeds.ui.MessageOverlay;
 import com.valsara.sunnyseeds.entities.ResourceType;
-import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 import java.util.*;
 import java.util.function.Supplier;
@@ -427,28 +426,28 @@ public class Field extends ABuilding {
         Texture btnTex = new Texture(Gdx.files.internal("Figma/button/upgrade.png"));
         upgradeBg = new Image(btnTex);
 
-        float btnScale = 0.8f;
+        float btnScale = 0.6f;
         upgradeBg.setSize(upgradeBg.getWidth() * btnScale, upgradeBg.getHeight() * btnScale);
 
         float btnY = 40f;
-        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f + 5;
+        float btnX = (background.getWidth() - upgradeBg.getWidth()) / 2f;
         upgradeBg.setPosition(btnX, btnY);
         uiRoot.addActor(upgradeBg);
 
-        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
+        upgradeLabel = new Label("Améliorer", new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
         upgradeLabel.setPosition(btnX + 50, btnY + (upgradeBg.getHeight() - upgradeLabel.getHeight()) / 2f);
         uiRoot.addActor(upgradeLabel);
 
         Image coinIconLocal = new Image(coinTex);
-        float coinScale = 0.35f;
+        float coinScale = 0.30f;
         coinIconLocal.setSize(coinTex.getWidth() * coinScale, coinTex.getHeight() * coinScale);
-        coinIconLocal.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 30,
+        coinIconLocal.setPosition(upgradeLabel.getX() + upgradeLabel.getWidth() + 25,
                 btnY + (upgradeBg.getHeight() - coinIconLocal.getHeight()) / 2f - 1);
         uiRoot.addActor(coinIconLocal);
 
         priceLabel = new Label(String.valueOf(getUpgradeCost()),
-                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
-        priceLabel.setPosition(coinIconLocal.getX() + coinIconLocal.getWidth() + 10,
+                new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
+        priceLabel.setPosition(coinIconLocal.getX() + coinIconLocal.getWidth() + 5,
                 btnY + (upgradeBg.getHeight() - priceLabel.getHeight()) / 2f);
         uiRoot.addActor(priceLabel);
 
@@ -562,6 +561,7 @@ public class Field extends ABuilding {
 
         float iconY = rowBg.getY() + 12;
         float x = rowBg.getX() + 20;
+        float spacing = 5f;
 
         // eau
         Image water = createSmallIcon(waterTex);
@@ -571,10 +571,10 @@ public class Field extends ABuilding {
         Label waterCostLabel = new Label(template.getWaterConsumptionPerHour() + "/h",
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
         waterCostLabel.pack();
-        waterCostLabel.setPosition(water.getX() + water.getWidth() + 2, iconY - 3);
+        waterCostLabel.setPosition(water.getX() + water.getWidth() + spacing, iconY - 3);
         uiRoot.addActor(waterCostLabel);
 
-        float costSpacing = 12f;
+        float costSpacing = 20f;
 
         // graines
         Image seed = createSmallIcon(seedTex);
@@ -583,7 +583,7 @@ public class Field extends ABuilding {
 
         Label seedLabel = new Label(String.valueOf(template.getPlantingSeedCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
-        seedLabel.setPosition(seed.getX() + seed.getWidth() + 5, iconY - 3);
+        seedLabel.setPosition(seed.getX() + seed.getWidth() + spacing, iconY - 3);
         uiRoot.addActor(seedLabel);
 
         // pièces
@@ -593,7 +593,7 @@ public class Field extends ABuilding {
 
         Label moneyLabel = new Label(String.valueOf(template.getPlantingMoneyCost()),
                 new Label.LabelStyle(smallFont, Color.valueOf("5A4630")));
-        moneyLabel.setPosition(coin.getX() + coin.getWidth() + 5, iconY - 3);
+        moneyLabel.setPosition(coin.getX() + coin.getWidth() + spacing, iconY - 3);
         uiRoot.addActor(moneyLabel);
 
         // icône rond à droite (dispo / grisée)
@@ -660,11 +660,11 @@ public class Field extends ABuilding {
             ResourceType seedType = plant.getSeedType();
 
             if (barn.getQuantity(seedType) < seedCost) {
-                MessageOverlay.show(uiStage, "Pas assez de graines", false, mediumFont);
+                MessageOverlay.show(uiStage, "Pas assez de graines", false, boldFont);
                 return;
             }
             if (barn.getQuantity(ResourceType.MONEY) < moneyCost) {
-                MessageOverlay.show(uiStage, "Pas assez de pièces", false, mediumFont);
+                MessageOverlay.show(uiStage, "Pas assez de pièces", false, boldFont);
                 return;
             }
 
@@ -696,7 +696,7 @@ public class Field extends ABuilding {
         Texture arroserTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
         Image arroserBg = new Image(arroserTex);
 
-        float btnScale = 0.7f;
+        float btnScale = 0.6f;
         arroserBg.setSize(arroserBg.getWidth() * btnScale, arroserBg.getHeight() * btnScale);
 
         float btnX = (background.getWidth() - arroserBg.getWidth()) / 2f;
@@ -710,7 +710,7 @@ public class Field extends ABuilding {
                 new Label.LabelStyle(boldFont, Color.valueOf("30475A")));
         arroserLabel.pack();
         arroserLabel.setPosition(
-                btnX + 65,
+                btnX + 50,
                 btnY + (arroserBg.getHeight() - arroserLabel.getHeight()) / 2f);
         arroserLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(arroserLabel);
@@ -743,7 +743,7 @@ public class Field extends ABuilding {
                     Barn barn = gameState.getBarn();
                     int cost = MAX_WATER - waterLevel;
                     if (barn != null && barn.getQuantity(ResourceType.WATER) < cost) {
-                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, mediumFont);
+                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, boldFont);
                         return;
                     }
                     gameState.waterField(col, row);
@@ -831,7 +831,7 @@ public class Field extends ABuilding {
         cancelBg.setSize(cancelBg.getWidth() * buttonScale, cancelBg.getHeight() * buttonScale);
 
         float btnY = consRowY - 85;
-        float spacing = 40f;
+        float spacing = 20f;
         float totalWidth = recolterBg.getWidth() + spacing + cancelBg.getWidth();
         float startX = centerX - totalWidth / 2f;
 
@@ -847,6 +847,16 @@ public class Field extends ABuilding {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
                     if (gameState != null) {
+                        Barn barn = gameState.getBarn();
+                        if (barn != null && currentPlant != null) {
+                            ResourceStack harvestPreview = new ResourceStack(
+                                    currentPlant.getProduceType(),
+                                    currentPlant.getYieldAmount());
+                            if (!barn.canStore(harvestPreview)) {
+                                MessageOverlay.show(uiStage, "Pas assez de place dans la grange", false, boldFont);
+                                return;
+                            }
+                        }
                         gameState.harvestField(col, row);
                     }
                     uiStage.clear();
@@ -876,7 +886,7 @@ public class Field extends ABuilding {
         Texture arroserTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
         Image arroserBg = new Image(arroserTex);
 
-        float btnScale = 0.7f;
+        float btnScale = 0.6f;
         arroserBg.setSize(arroserBg.getWidth() * btnScale, arroserBg.getHeight() * btnScale);
 
         float btnY2 = btnY - 80;
@@ -921,7 +931,7 @@ public class Field extends ABuilding {
                     Barn barn = gameState.getBarn();
                     int cost = MAX_WATER - waterLevel;
                     if (barn != null && barn.getQuantity(ResourceType.WATER) < cost) {
-                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, mediumFont);
+                        MessageOverlay.show(uiStage, "Pas assez d'eau dans la grange", false, boldFont);
                         return;
                     }
                     gameState.waterField(col, row);
