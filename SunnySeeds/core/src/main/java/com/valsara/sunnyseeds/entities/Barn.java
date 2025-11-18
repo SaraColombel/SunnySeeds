@@ -36,19 +36,19 @@ public class Barn extends ABuilding {
     private GameState gameState;
 
     /**
-     * Crée une grange avec position, capacités internes et niveau maximum.
+     * Crée une grange avec position et niveau maximum.
      */
-    public Barn(int tileX, int tileY, int tileWidth, int tileHeight, int maxCapacity, int maxLevel) {
+    public Barn(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel) {
         super("Barn", tileX, tileY, tileWidth, tileHeight, maxLevel, 150);
         this.storedResources = new EnumMap<>(ResourceType.class);
         this.maxCapacities = new EnumMap<>(ResourceType.class);
-        initStorage(maxCapacity);
+        initStorage();
     }
 
     /**
      * Initialise les ressources stockées et leurs capacités maximales.
      */
-    private void initStorage(int baseMaxCapacity) {
+    private void initStorage() {
         for (ResourceType type : ResourceType.values()) {
             storedResources.put(type, 0);
             maxCapacities.put(type, getDisplayCapacity(type));

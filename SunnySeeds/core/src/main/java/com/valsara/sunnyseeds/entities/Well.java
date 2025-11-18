@@ -20,8 +20,8 @@ public class Well extends ABuilding {
 
     private int currentWater;
     private final int maxWater;
-    private final double refillRate; // unités d’eau par seconde
-    private double refillAccumulator; // pour gérer les fractions
+    private final double refillRate;
+    private double refillAccumulator;
     private final FarmHouse farmHouse;
 
     public Well(int tileX, int tileY, int tileWidth, int tileHeight, int maxWater, double refillRate, int maxLevel,

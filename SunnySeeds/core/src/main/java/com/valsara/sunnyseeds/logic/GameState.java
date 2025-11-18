@@ -16,6 +16,7 @@ import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.entities.ResourceStack;
 import com.valsara.sunnyseeds.entities.ResourceType;
 import com.valsara.sunnyseeds.entities.Well;
+import com.valsara.sunnyseeds.entities.Mill;
 import com.valsara.sunnyseeds.Assets;
 import com.badlogic.gdx.audio.Sound;
 
@@ -27,6 +28,7 @@ public class GameState {
     private Field[][] fields;
     private ResourceStack money;
     private Assets assets;
+    private Mill mill;
     private float sfxVolume = 1f;
 
     private static final int FIELD_COLS = 2;
@@ -76,15 +78,19 @@ public class GameState {
 
     private void init() {
         // Création des bâtiments
-        barn = new Barn(20, 11, 7, 4, 400, 3);
+        barn = new Barn(20, 11, 7, 4, 3);
         barn.setGameState(this);
         barn.store(new ResourceStack(ResourceType.MONEY, 500));
         barn.store(new ResourceStack(ResourceType.WATER, 200));
 
         farmHouse = new FarmHouse(13, 12, 3, 3, 2);
         farmHouse.setGameState(this);
+
         well = new Well(16, 5, 2, 2, 100, 1.0, 3, farmHouse);
         well.setGameState(this);
+
+        mill = new Mill(5, 11, 3, 3, 3, farmHouse);
+        mill.setGameState(this);
         fields = new Field[FIELD_COLS][FIELD_ROWS];
 
         fields[0][0] = new Field(7, 1, 8, 4, 3, farmHouse); // champ1
@@ -108,6 +114,9 @@ public class GameState {
             return barn;
         if (farmHouse.containsTile(tileX, tileY))
             return farmHouse;
+        if (mill.containsTile(tileX, tileY)) {
+            return mill;
+        }
         if (well.containsTile(tileX, tileY))
             return well;
 
@@ -204,8 +213,9 @@ public class GameState {
         int cost = Math.max(0, plant.getPlantingMoneyCost());
         int availableMoney = barn.getQuantity(ResourceType.MONEY);
         if (availableMoney < cost) {
-            System.out.println("Pas assez de pièces pour planter " + plant.getName() + " (" + availableMoney + "/" + cost
-                    + ")");
+            System.out
+                    .println("Pas assez de pièces pour planter " + plant.getName() + " (" + availableMoney + "/" + cost
+                            + ")");
             return;
         }
 
@@ -377,6 +387,8 @@ public class GameState {
         data.clockTime = clockTime;
         data.timeScale = timeScale;
 
+        data.millLevel = mill.getLevel();
+        data.millUpgradeCost = mill.getUpgradeCost();
         data.barnLevel = barn.getLevel();
         data.barnUpgradeCost = barn.getUpgradeCost();
         data.farmHouseLevel = farmHouse.getLevel();
@@ -413,11 +425,14 @@ public class GameState {
         barn.setLevelAndUpgradeCost(
                 data.barnLevel > 0 ? data.barnLevel : barn.getLevel(),
                 data.barnUpgradeCost > 0 ? data.barnUpgradeCost : barn.getUpgradeCost());
+        mill.setLevelAndUpgradeCost(
+                data.millLevel > 0 ? data.millLevel : mill.getLevel(),
+                data.millUpgradeCost > 0 ? data.millUpgradeCost : mill.getUpgradeCost());
         farmHouse.setLevelAndUpgradeCost(
                 data.farmHouseLevel > 0 ? data.farmHouseLevel : farmHouse.getLevel(),
                 data.farmHouseUpgradeCost > 0 ? data.farmHouseUpgradeCost : farmHouse.getUpgradeCost());
         well.setLevelAndUpgradeCost(
-            data.wellLevel > 0 ? data.wellLevel : well.getLevel(),
+                data.wellLevel > 0 ? data.wellLevel : well.getLevel(),
                 data.wellUpgradeCost > 0 ? data.wellUpgradeCost : well.getUpgradeCost());
         well.setCurrentWater(data.wellWater);
 
@@ -457,6 +472,8 @@ public class GameState {
         public int wellLevel;
         public int wellUpgradeCost;
         public int wellWater;
+        public int millLevel;
+        public int millUpgradeCost;
         public Map<ResourceType, Integer> barnResources;
         public List<Field.FieldSaveData> fields;
     }
