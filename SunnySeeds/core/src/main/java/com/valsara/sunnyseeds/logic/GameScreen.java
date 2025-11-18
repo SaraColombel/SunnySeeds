@@ -8,10 +8,13 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.Align;
 
 import java.util.Random;
 import java.util.ArrayList;
@@ -22,6 +25,11 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
@@ -34,6 +42,8 @@ import com.valsara.sunnyseeds.entities.ResourceType;
 import com.valsara.sunnyseeds.entities.Well;
 import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.HUD;
+import java.util.Arrays;
+import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 public class GameScreen implements Screen {
 
@@ -93,6 +103,7 @@ public class GameScreen implements Screen {
     private float stormCooldown = randRange(STORM_COOLDOWN_MIN, STORM_COOLDOWN_MAX);
     private float lightningTimer = 0f;
     private float splashSpawnAccumulator = 0f;
+    private IntroDialog introDialog;
 
     public GameScreen(Main game, Assets assets) {
         this.game = game;
@@ -205,11 +216,20 @@ public class GameScreen implements Screen {
         hud.stage.act(delta);
         hud.stage.draw();
 
+        if (introDialog != null) {
+            introDialog.update(delta);
+            if (!introDialog.isActive()) {
+                introDialog = null;
+            }
+        }
         uiStage.act(delta);
         uiStage.draw();
     }
 
     private void handleInput() {
+        if (introDialog != null && introDialog.handleInput()) {
+            return;
+        }
         handleSpacePause();
         if (Gdx.input.justTouched()) {
             playClickSound();
@@ -321,6 +341,7 @@ public class GameScreen implements Screen {
         hud = new HUD(batch, gameState);
 
         uiStage = new Stage(new ScreenViewport());
+        introDialog = new IntroDialog(uiStage, assets, gameState);
 
         InputMultiplexer multiplexer = new InputMultiplexer();
         multiplexer.addProcessor(hud.stage);
@@ -822,6 +843,132 @@ public class GameScreen implements Screen {
 
     private float clamp01(float v) {
         return Math.max(0f, Math.min(1f, v));
+    }
+
+    private static class IntroDialog {
+        private final Stage stage;
+        private final Image background;
+        private final Label textLabel;
+        private final List<String> messages;
+        private int currentIndex = 0;
+        private float typeTimer = 0f;
+        private int visibleChars = 0;
+        private boolean active = true;
+        private final float charsPerSecond = 30f;
+        private final BitmapFont textFont;
+        private final GameState gameState;
+
+        IntroDialog(Stage stage, Assets assets, GameState gameState) {
+            this.stage = stage;
+            this.gameState = gameState;
+
+            Texture bgTex = new Texture(Gdx.files.internal("Figma/tooltip.png"));
+            background = new Image(new TextureRegionDrawable(new TextureRegion(bgTex)));
+            float scale = 0.5f;
+            background.setSize(bgTex.getWidth() * scale, bgTex.getHeight() * scale);
+            background.setPosition(
+                    (stage.getViewport().getWorldWidth() - background.getWidth()) / 2f,
+                    20f);
+            stage.addActor(background);
+
+            textFont = createFont();
+            textLabel = new Label("", new Label.LabelStyle(textFont, Color.valueOf("5A4630")));
+            textLabel.setWrap(true);
+            textLabel.setAlignment(Align.topLeft);
+            float padding = 30f;
+            float textHeight = background.getHeight() - padding * 2f - 60f;
+            textLabel.setSize(background.getWidth() - padding * 2f - 275f, textHeight);
+            textLabel.setPosition(background.getX() + padding + 275f, background.getY() + padding - 45f);
+            stage.addActor(textLabel);
+
+            TextFieldStyle fieldStyle = new TextFieldStyle();
+            fieldStyle.font = textFont;
+            fieldStyle.fontColor = Color.valueOf("5A4630");
+
+            messages = Arrays.asList(
+                    "Bienvenue à SunnySeeds ! Ton grand-père t’a laissé sa ferme, un endroit calme où tout peut recommencer. Prends soin de tes terres, plante, arrose, récolte…",
+                    "Va à la boutique dans ta maison et achète des graines. Elles te serviront pour démarrer tes cultures.",
+                    "Enchanté de te rencontrer !");
+
+            resetTypewriter();
+        }
+
+        private BitmapFont createFont() {
+            FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Bold.ttf"));
+            FreeTypeFontGenerator.FreeTypeFontParameter param = new FreeTypeFontGenerator.FreeTypeFontParameter();
+            param.size = 22;
+            BitmapFont font = gen.generateFont(param);
+            gen.dispose();
+            return font;
+        }
+
+        void update(float delta) {
+            if (!active) {
+                return;
+            }
+            typeTimer += delta;
+            String fullText = messages.get(currentIndex);
+            int targetChars = Math.min(fullText.length(), (int) (typeTimer * charsPerSecond));
+            if (targetChars != visibleChars) {
+                visibleChars = targetChars;
+                textLabel.setText(fullText.substring(0, visibleChars));
+            }
+        }
+
+        boolean handleInput() {
+            if (!active) {
+                return false;
+            }
+            if (Gdx.input.justTouched()) {
+                String fullText = messages.get(currentIndex);
+                boolean fullyShown = visibleChars >= fullText.length();
+                if (!fullyShown) {
+                    visibleChars = fullText.length();
+                    textLabel.setText(fullText);
+                    return true;
+                }
+
+                if (currentIndex == 1 && !hasWheatSeeds()) {
+                    return false;
+                }
+                nextDialog();
+                return true;
+            }
+            return false;
+        }
+
+        private boolean hasWheatSeeds() {
+            if (gameState == null || gameState.getBarn() == null) {
+                return false;
+            }
+            return gameState.getBarn().getQuantity(ResourceType.WHEAT_SEED) > 0;
+        }
+
+        private void nextDialog() {
+            currentIndex++;
+            if (currentIndex >= messages.size()) {
+                dispose();
+                active = false;
+                return;
+            }
+            resetTypewriter();
+        }
+
+        private void resetTypewriter() {
+            typeTimer = 0f;
+            visibleChars = 0;
+            textLabel.setText("");
+        }
+
+        boolean isActive() {
+            return active;
+        }
+
+        private void dispose() {
+            background.remove();
+            textLabel.remove();
+            textFont.dispose();
+        }
     }
 
     private static class WindSprite {
