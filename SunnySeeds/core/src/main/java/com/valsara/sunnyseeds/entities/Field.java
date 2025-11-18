@@ -697,7 +697,7 @@ public class Field extends ABuilding {
         Texture arroserTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
         Image arroserBg = new Image(arroserTex);
 
-        float btnScale = 0.7f;
+        float btnScale = 0.6f;
         arroserBg.setSize(arroserBg.getWidth() * btnScale, arroserBg.getHeight() * btnScale);
 
         float btnX = (background.getWidth() - arroserBg.getWidth()) / 2f;
@@ -711,7 +711,7 @@ public class Field extends ABuilding {
                 new Label.LabelStyle(boldFont, Color.valueOf("30475A")));
         arroserLabel.pack();
         arroserLabel.setPosition(
-                btnX + 65,
+                btnX + 50,
                 btnY + (arroserBg.getHeight() - arroserLabel.getHeight()) / 2f);
         arroserLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(arroserLabel);
@@ -832,7 +832,7 @@ public class Field extends ABuilding {
         cancelBg.setSize(cancelBg.getWidth() * buttonScale, cancelBg.getHeight() * buttonScale);
 
         float btnY = consRowY - 85;
-        float spacing = 40f;
+        float spacing = 20f;
         float totalWidth = recolterBg.getWidth() + spacing + cancelBg.getWidth();
         float startX = centerX - totalWidth / 2f;
 
@@ -887,7 +887,7 @@ public class Field extends ABuilding {
         Texture arroserTex = new Texture(Gdx.files.internal("Figma/button/arroser.png"));
         Image arroserBg = new Image(arroserTex);
 
-        float btnScale = 0.7f;
+        float btnScale = 0.6f;
         arroserBg.setSize(arroserBg.getWidth() * btnScale, arroserBg.getHeight() * btnScale);
 
         float btnY2 = btnY - 80;

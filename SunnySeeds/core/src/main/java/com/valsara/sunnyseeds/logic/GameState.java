@@ -152,6 +152,9 @@ public class GameState {
         clockTime += scaledDelta * TIME_SPEED;
         // recharge du puits
         well.update(scaledDelta);
+        if (mill != null) {
+            mill.update(scaledDelta);
+        }
 
         for (int x = 0; x < FIELD_COLS; x++) {
             for (int y = 0; y < FIELD_ROWS; y++) {

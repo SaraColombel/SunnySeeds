@@ -49,11 +49,14 @@ public class Mill extends ABuilding {
     private Image background, upgradeBg;
     private Label uiTitle, statusLabel, levelLabel;
     private Label grindLabel, grindCostLabel;
-    private Label flourQtyLabel, flourTimeLabel;
+    private Label flourQtyLabel, flourTimeLabel, flourTimeRemainingLabel, timeRemaining;
     private BitmapFont blackFont, extraBoldFont, boldFont, mediumFont, smallFont;
     private Texture coinTex, wheatTex, flourTex, clockTex;
     private static final float SMALL_ICON_HEIGHT = 24f;
+    private static final float SECONDS_PER_GAME_HOUR = 60f;
     private GameState gameState;
+    private float timeRemainingHours = 0f;
+    private boolean millingInProgress = false;
 
     @Override
     public void renderUI(Stage uiStage) {
@@ -64,7 +67,11 @@ public class Mill extends ABuilding {
         }
         createLayout(uiStage);
         addTitles();
-        buildMillUI(uiStage);
+        if (millingInProgress) {
+            buildMillUsedUI();
+        } else {
+            buildMillRestUI(uiStage);
+        }
         addUpgradeButton();
 
         uiStage.addActor(uiRoot);
@@ -123,7 +130,6 @@ public class Mill extends ABuilding {
         wheatTex = new Texture(Gdx.files.internal("Figma/icon/wheat_icon.png"));
         flourTex = new Texture(Gdx.files.internal("Figma/icon/flour.png"));
         clockTex = new Texture(Gdx.files.internal("Figma/icon/horloge.png"));
-
     }
 
     private void addTitles() {
@@ -133,8 +139,9 @@ public class Mill extends ABuilding {
         centerLabelHorizontally(uiTitle, background.getHeight() - 55);
         uiRoot.addActor(uiTitle);
 
-        // Sous-titre : "Au repos"
-        statusLabel = new Label("Au repos", new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
+        // Sous-titre : état courant
+        String statusText = millingInProgress ? "En cours" : "Au repos";
+        statusLabel = new Label(statusText, new Label.LabelStyle(extraBoldFont, Color.valueOf("5A4630")));
         statusLabel.setAlignment(Align.center);
         centerLabelHorizontally(statusLabel, background.getHeight() - 115);
         uiRoot.addActor(statusLabel);
@@ -147,7 +154,7 @@ public class Mill extends ABuilding {
         uiRoot.addActor(levelLabel);
     }
 
-    private void buildMillUI(Stage uiStage) {
+    private void buildMillRestUI(Stage uiStage) {
         // Carte centrale "Farine"
         Texture cardTex = new Texture(Gdx.files.internal("Figma/tradeCard.png"));
         Image cardBg = new Image(cardTex);
@@ -279,8 +286,79 @@ public class Mill extends ABuilding {
                         true,
                         boldFont);
                 Gdx.app.log("Mill", "Mouture effectuée. Blé restant : " + barn.getQuantity(ResourceType.WHEAT));
+
+                millingInProgress = true;
+                setMillingTimeRemaining(millingDurationHours);
+                uiStage.clear();
+                Mill.this.renderUI(uiStage);
             }
         });
+    }
+
+    private void buildMillUsedUI() {
+        Texture flourTex = new Texture(Gdx.files.internal("Figma/icon/indicateurFarine.png"));
+        Image flourIndicator = new Image(flourTex);
+        float indicatorScale = 0.5f;
+        flourIndicator.setSize(flourIndicator.getWidth() * indicatorScale, flourIndicator.getHeight() * indicatorScale);
+        float indicatorX = (background.getWidth() - flourIndicator.getWidth()) / 2f;
+        float indicatorY = background.getHeight() / 2f - flourIndicator.getHeight() / 2f + 100f;
+        flourIndicator.setPosition(indicatorX, indicatorY);
+        uiRoot.addActor(flourIndicator);
+
+        flourTimeRemainingLabel = new Label(
+                "Temps restant :",
+                new Label.LabelStyle(boldFont, Color.valueOf("5A4630")));
+        flourTimeRemainingLabel.pack();
+        flourTimeRemainingLabel.setPosition(
+                indicatorX + flourIndicator.getWidth() / 2f - flourTimeRemainingLabel.getWidth() / 2f,
+                indicatorY - 70f);
+        uiRoot.addActor(flourTimeRemainingLabel);
+
+        timeRemaining = new Label(
+                formatDuration(timeRemainingHours > 0 ? timeRemainingHours : millingDurationHours),
+                new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        timeRemaining.pack();
+        timeRemaining.setPosition(
+                indicatorX + flourIndicator.getWidth() / 2f - timeRemaining.getWidth() / 2f,
+                flourTimeRemainingLabel.getY() - timeRemaining.getHeight() - 8f);
+        uiRoot.addActor(timeRemaining);
+    }
+
+    public void setMillingTimeRemaining(float hoursLeft) {
+        timeRemainingHours = Math.max(0f, hoursLeft);
+        if (timeRemaining != null) {
+            timeRemaining.setText(formatDuration(timeRemainingHours));
+        }
+    }
+
+    public void update(float delta) {
+        if (!millingInProgress) {
+            return;
+        }
+
+        float hoursConsumed = delta / SECONDS_PER_GAME_HOUR;
+        timeRemainingHours = Math.max(0f, timeRemainingHours - hoursConsumed);
+
+        if (timeRemaining != null) {
+            timeRemaining.setText(formatDuration(timeRemainingHours));
+        }
+
+        if (timeRemainingHours <= 0f) {
+            millingInProgress = false;
+        }
+    }
+
+    private String formatDuration(float hours) {
+        int totalMinutes = (int) Math.ceil(hours * 60);
+        int h = totalMinutes / 60;
+        int m = totalMinutes % 60;
+        if (h > 0 && m > 0) {
+            return h + "h" + String.format("%02d", m);
+        }
+        if (h > 0) {
+            return h + "h";
+        }
+        return m + "min";
     }
 
     private void addUpgradeButton() {
