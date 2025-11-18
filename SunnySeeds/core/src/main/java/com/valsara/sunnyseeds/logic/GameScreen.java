@@ -681,7 +681,7 @@ public class GameScreen implements Screen {
             this.y = y;
             this.speedX = speedX;
             this.speedY = speedY;
-            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees;
+            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; // corrige l’orientation du sprite
         }
 
         void update(float delta) {
