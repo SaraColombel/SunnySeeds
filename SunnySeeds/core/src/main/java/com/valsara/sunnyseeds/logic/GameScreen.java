@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -53,20 +54,24 @@ public class GameScreen implements Screen {
     private HUD hud;
     private static final int CROP_BLOCK_WIDTH_TILES = 1;
     private static final int CROP_BLOCK_HEIGHT_TILES = 1;
+    private static final int PARAMETERS_TILE_X = Constants.MAP_WIDTH - 1;
+    private static final int PARAMETERS_TILE_Y = Constants.MAP_HEIGHT - 1;
     private float musicVolume = 1f;
     private float sfxVolume = 1f;
     private boolean timePaused = false;
     private final List<WindSprite> windSprites = new ArrayList<>();
     private final Random windRandom = new Random();
     private float windSpawnTimer = 0f;
-    private static final float WIND_MIN_SPAWN = 0.15f;
-    private static final float WIND_MAX_SPAWN = 0.4f;
+    private static final float WIND_MIN_SPAWN = 0.3f;
+    private static final float WIND_MAX_SPAWN = 0.8f;
     private static final float WIND_MIN_SPEED = 130f;
     private static final float WIND_MAX_SPEED = 220f;
     private static final float WIND_MIN_SCALE = 0.05f; // ajustable par la suite
     private static final float WIND_MAX_SCALE = 0.1f; // ajustable par la suite
     private static final float WIND_AREA_HEIGHT = Constants.MAP_HEIGHT * Constants.TILE_SIZE;
     // Durée visée : 30 à 90 minutes in‑game.
+    // Avec TIME_SPEED = 60 (1s IRL = 1 min IG), cela donne 30 à 90 secondes
+    // réelles.
     // Avec TIME_SPEED = 60 (1s IRL = 1 min IG), cela donne 30 à 90 secondes
     // réelles.
     private static final float RAIN_DURATION_MIN = 30f;
@@ -79,6 +84,9 @@ public class GameScreen implements Screen {
     private static final float RAIN_DROP_SCALE = 0.08f; // visuellement plus fin
     private static final float RAIN_SPLASH_SCALE = 0.1f; // moitié des précédents
     private static final float RAIN_SPLASH_AMBIENT_RATE = 14f; // splash décoratifs plus nombreux
+    private static final float RAIN_SPLASH_MARGIN = Constants.TILE_SIZE * 0.5f;
+    private static final float RAIN_SPLASH_MIN_Y = RAIN_SPLASH_MARGIN;
+    private static final float RAIN_SPLASH_MAX_Y = Constants.MAP_HEIGHT * Constants.TILE_SIZE - RAIN_SPLASH_MARGIN;
     private static final float STORM_DURATION_MIN = 5f * 60f;
     private static final float STORM_DURATION_MAX = 12f * 60f;
     // Cooldown exprimé en secondes réelles (1s IRL = 1 min IG) pour coïncider avec
@@ -88,6 +96,8 @@ public class GameScreen implements Screen {
     private static final float LIGHTNING_INTERVAL_MIN = 0.25f;
     private static final float LIGHTNING_INTERVAL_MAX = 0.9f;
     private static final float LIGHTNING_SCALE = 0.8f;
+    private static final float LIGHTNING_FLASH_DURATION = 0.35f;
+    private static final float LIGHT_FADE_SPEED = 2.5f;
     private final List<RainDrop> rainDrops = new ArrayList<>();
     private final List<RainSplash> rainSplashes = new ArrayList<>();
     private final List<Lightning> lightnings = new ArrayList<>();
@@ -100,7 +110,9 @@ public class GameScreen implements Screen {
     private float stormCooldown = randRange(STORM_COOLDOWN_MIN, STORM_COOLDOWN_MAX);
     private float lightningTimer = 0f;
     private float splashSpawnAccumulator = 0f;
-    private IntroDialog introDialog;
+    private float displayedLight = 1f;
+    private float lightningFlashTimer = 0f;
+    private Texture whitePixel;
 
     public GameScreen(Main game, Assets assets) {
         this.assets = assets;
@@ -109,6 +121,7 @@ public class GameScreen implements Screen {
         this.gameState = new GameState(this);
         this.gameState.setAssets(assets);
         this.gameState.setSfxVolume(sfxVolume);
+        createWhitePixel();
     }
 
     @Override
@@ -118,6 +131,7 @@ public class GameScreen implements Screen {
         gameState.update(delta);
         updateWeather(delta);
         updateWind(delta);
+        updateLightningFlash(delta);
         Barn barn = gameState.getBarn();
         hud.update(
                 barn.getQuantity(ResourceType.MONEY),
@@ -133,8 +147,10 @@ public class GameScreen implements Screen {
 
         camera.update();
         batch.setProjectionMatrix(camera.combined);
-        float light = getWorldLightMultiplier() * getWeatherLightMultiplier();
-        batch.setColor(light, light, light, 1f);
+        float targetLight = getWorldLightMultiplier() * getWeatherLightMultiplier();
+        float lerpFactor = 1f - (float) Math.exp(-LIGHT_FADE_SPEED * delta);
+        displayedLight = MathUtils.lerp(displayedLight, targetLight, lerpFactor);
+        batch.setColor(displayedLight, displayedLight, displayedLight, 1f);
 
         batch.begin();
 
@@ -185,15 +201,63 @@ public class GameScreen implements Screen {
                 1, 0.6f);
         drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 2f, 2f, 1,
                 1, 1.2f);
-        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 29f, 13f,
+        drawAnimatedDecor(assets.flowerBlueAnimation, new TextureRegion(assets.flower_blueTexture), gameTime, 28f, 13f,
                 1,
                 1, 1.8f);
-        drawScaledByHeight(assets.rockbig2Texture, 2, 2, 5);
+
+        drawAnimatedDecor(assets.flowerOrangeAnimation, new TextureRegion(assets.flower_orangeTexture), gameTime, 6f,
+                5f, 1,
+                1, 0.2f);
+        drawAnimatedDecor(assets.flowerOrangeAnimation, new TextureRegion(assets.flower_orangeTexture), gameTime, 3f,
+                12f,
+                1,
+                1, 0.8f);
+        drawAnimatedDecor(assets.flowerOrangeAnimation, new TextureRegion(assets.flower_orangeTexture), gameTime, 18f,
+                11f, 1,
+                1, 1.4f);
+        drawAnimatedDecor(assets.flowerOrangeAnimation, new TextureRegion(assets.flower_orangeTexture), gameTime, 28f,
+                4f,
+                1,
+                1, 2f);
+
+        drawAnimatedDecor(assets.flowerYellowAnimation, new TextureRegion(assets.flower_yellowTexture), gameTime, 4f,
+                2f, 1,
+                1, 0.4f);
+        drawAnimatedDecor(assets.flowerYellowAnimation, new TextureRegion(assets.flower_yellowTexture), gameTime, 12f,
+                13f,
+                1,
+                1, 1.0f);
+        drawAnimatedDecor(assets.flowerYellowAnimation, new TextureRegion(assets.flower_yellowTexture), gameTime, 6f,
+                3f, 1,
+                1, 1.6f);
+        drawAnimatedDecor(assets.flowerYellowAnimation, new TextureRegion(assets.flower_yellowTexture), gameTime, 27f,
+                9f,
+                1,
+                1, 2.2f);
+
+        drawAnimatedDecor(assets.flowerYellow2Animation, new TextureRegion(assets.flower_yellow2Texture), gameTime, 5f,
+                7f, 1,
+                1, 0.5f);
+        drawAnimatedDecor(assets.flowerYellow2Animation, new TextureRegion(assets.flower_yellow2Texture), gameTime, 14f,
+                10f,
+                1,
+                1, 1.1f);
+        drawAnimatedDecor(assets.flowerYellow2Animation, new TextureRegion(assets.flower_yellow2Texture), gameTime, 4f,
+                4f, 1,
+                1, 1.7f);
+        drawAnimatedDecor(assets.flowerYellow2Animation, new TextureRegion(assets.flower_yellow2Texture), gameTime, 26f,
+                10f,
+                1,
+                1, 2.3f);
+
+        drawScaledByHeight(assets.rockbig2Texture, 2, 4, 5);
         drawScaledByHeight(assets.treeTexture, 3, 3, 14);
         drawScaledByHeight(assets.treeTexture, 4, 17, 13);
         drawScaledByHeight(assets.tree2Texture, 5, 2, 4);
         drawScaledByHeight(assets.rockbig1Texture, 2, 28, 2);
-
+        drawScaledByHeight(assets.bush1Texture, 2, 28, 6);
+        drawScaledByHeight(assets.bushpotTexture, 1, 12, 12);
+        drawScaledByHeight(assets.parameters, 1, PARAMETERS_TILE_X, PARAMETERS_TILE_Y);
         Well well = gameState.getWell();
         if (well != null
                 && assets.indicatorWellTexture != null
@@ -206,6 +270,16 @@ public class GameScreen implements Screen {
         }
         drawWeatherSprites(delta);
         drawWindSprites(delta);
+        if (lightningFlashTimer > 0f && whitePixel != null) {
+            float flashAlpha = MathUtils.clamp(lightningFlashTimer / LIGHTNING_FLASH_DURATION, 0f, 1f);
+            flashAlpha *= flashAlpha; // fade quicker at the end
+            Color previous = batch.getColor();
+            batch.setColor(1f, 1f, 1f, flashAlpha * 0.85f);
+            batch.draw(whitePixel, 0f, 0f,
+                    Constants.MAP_WIDTH * Constants.TILE_SIZE,
+                    Constants.MAP_HEIGHT * Constants.TILE_SIZE);
+            batch.setColor(previous);
+        }
 
         batch.end();
         batch.setColor(Color.WHITE);
@@ -252,6 +326,11 @@ public class GameScreen implements Screen {
                 gameState.clearSelectedBuilding();
                 uiStage.clear();
                 gameState.onHouseClosed();
+                return;
+            }
+
+            if (gameState.isParametersTile(tileX, tileY)) {
+                System.out.println("Clicked on parameters tile (" + tileX + ", " + tileY + ")");
                 return;
             }
 
@@ -398,6 +477,9 @@ public class GameScreen implements Screen {
         hud.dispose();
         if (assets.ambientMusic != null && assets.ambientMusic.isPlaying()) {
             assets.ambientMusic.stop();
+        }
+        if (whitePixel != null) {
+            whitePixel.dispose();
         }
     }
 
@@ -603,9 +685,10 @@ public class GameScreen implements Screen {
             rainSpawnAccumulator -= 1f;
             float x = randRange(0f, Constants.MAP_WIDTH * Constants.TILE_SIZE);
             float y = Constants.MAP_HEIGHT * Constants.TILE_SIZE + randRange(20f, 140f);
+            float impactY = randRange(RAIN_SPLASH_MIN_Y, RAIN_SPLASH_MAX_Y);
             float speedY = randRange(RAIN_DROP_MIN_SPEED, RAIN_DROP_MAX_SPEED);
             float speedX = -randRange(140f, 240f); // vent dominant vers la gauche
-            rainDrops.add(new RainDrop(x, y, speedX, speedY));
+            rainDrops.add(new RainDrop(x, y, speedX, speedY, impactY));
         }
     }
 
@@ -614,8 +697,8 @@ public class GameScreen implements Screen {
         while (it.hasNext()) {
             RainDrop drop = it.next();
             drop.update(delta);
-            if (drop.y <= 0f) {
-                spawnSplash(drop.x, 0f);
+            if (drop.y <= drop.impactY) {
+                spawnSplash(drop.x, drop.impactY);
                 it.remove();
             }
         }
@@ -643,6 +726,14 @@ public class GameScreen implements Screen {
         }
     }
 
+    private void updateLightningFlash(float delta) {
+        lightningFlashTimer = Math.max(0f, lightningFlashTimer - delta);
+    }
+
+    private void triggerLightningFlash() {
+        lightningFlashTimer = LIGHTNING_FLASH_DURATION;
+    }
+
     private void spawnSplash(float x, float y) {
         if (assets.rainSplashAnimation != null) {
             rainSplashes.add(new RainSplash(x, y));
@@ -657,19 +748,20 @@ public class GameScreen implements Screen {
         while (splashSpawnAccumulator >= 1f) {
             splashSpawnAccumulator -= 1f;
             float x = randRange(0f, Constants.MAP_WIDTH * Constants.TILE_SIZE);
-            float y = randRange(0f, Constants.MAP_HEIGHT * Constants.TILE_SIZE * 0.4f);
+            float y = randRange(RAIN_SPLASH_MIN_Y, RAIN_SPLASH_MAX_Y);
             rainSplashes.add(new RainSplash(x, y));
         }
     }
 
     private void spawnLightning() {
-        if (assets.lightningAnimation == null) {
-            return;
+        boolean hasAnimation = assets.lightningAnimation != null;
+        if (hasAnimation) {
+            float x = randRange(0f, Constants.MAP_WIDTH * Constants.TILE_SIZE - Constants.TILE_SIZE);
+            float y = randRange(Constants.MAP_HEIGHT * Constants.TILE_SIZE * 0.4f,
+                    Constants.MAP_HEIGHT * Constants.TILE_SIZE * 0.9f);
+            lightnings.add(new Lightning(x, y));
         }
-        float x = randRange(0f, Constants.MAP_WIDTH * Constants.TILE_SIZE - Constants.TILE_SIZE);
-        float y = randRange(Constants.MAP_HEIGHT * Constants.TILE_SIZE * 0.4f,
-                Constants.MAP_HEIGHT * Constants.TILE_SIZE * 0.9f);
-        lightnings.add(new Lightning(x, y));
+        triggerLightningFlash();
         playStormSound();
     }
 
@@ -717,7 +809,7 @@ public class GameScreen implements Screen {
             if (anim == null) {
                 continue;
             }
-            TextureRegion frame = anim.getKeyFrame(lightning.stateTime, true);
+            TextureRegion frame = anim.getKeyFrame(lightning.stateTime, false);
             float w = frame.getRegionWidth() * lightning.scale;
             float h = frame.getRegionHeight() * lightning.scale;
             batch.draw(frame, lightning.x, lightning.y, w, h);
@@ -727,16 +819,20 @@ public class GameScreen implements Screen {
     private static class RainDrop {
         float x;
         float y;
+        final float impactY;
         final float speedX;
         final float speedY;
         final float angleDeg;
 
-        RainDrop(float x, float y, float speedX, float speedY) {
+        RainDrop(float x, float y, float speedX, float speedY, float impactY) {
             this.x = x;
             this.y = y;
             this.speedX = speedX;
             this.speedY = speedY;
-            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f;
+            this.impactY = impactY;
+            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; // corrige
+                                                                                                 // l’orientation du
+                                                                                                 // sprite
         }
 
         void update(float delta) {
@@ -835,6 +931,8 @@ public class GameScreen implements Screen {
         float visibleMaxX = Constants.MAP_WIDTH * Constants.TILE_SIZE + region.getRegionWidth() * scale;
         // Démarre juste à la limite de la zone de vie pour éviter l'élimination
         // immédiate
+        // Démarre juste à la limite de la zone de vie pour éviter l'élimination
+        // immédiate
         float startX = visibleMaxX;
         float startY = randRange(0f, WIND_AREA_HEIGHT - region.getRegionHeight() * scale);
 
@@ -862,6 +960,14 @@ public class GameScreen implements Screen {
         float drawY = worldY + height + offsetY + bounce;
 
         batch.draw(tex, drawX, drawY, w, h);
+    }
+
+    private void createWhitePixel() {
+        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixmap.setColor(Color.WHITE);
+        pixmap.fill();
+        whitePixel = new Texture(pixmap);
+        pixmap.dispose();
     }
 
     private float randRange(float min, float max) {
