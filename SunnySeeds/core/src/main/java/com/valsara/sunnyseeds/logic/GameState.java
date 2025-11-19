@@ -30,6 +30,7 @@ public class GameState {
     private Assets assets;
     private Mill mill;
     private float sfxVolume = 1f;
+    private final GameScreen gameScreen;
 
     private static final int FIELD_COLS = 2;
     private static final int FIELD_ROWS = 2;
@@ -46,8 +47,9 @@ public class GameState {
     private static final int NIGHT_START_MINUTES = 21 * 60;
     private static final String DEFAULT_SAVE_FILE = "savegame.json";
 
-    public GameState() {
+    public GameState(GameScreen gameScreen) {
         init();
+        this.gameScreen = gameScreen;
     }
 
     public void setAssets(Assets assets) {
@@ -80,14 +82,15 @@ public class GameState {
         // Création des bâtiments
         barn = new Barn(20, 11, 7, 4, 3);
         barn.setGameState(this);
-        barn.store(new ResourceStack(ResourceType.MONEY, 500));
-        barn.store(new ResourceStack(ResourceType.WATER, 100));
+        barn.store(new ResourceStack(ResourceType.MONEY, 100));
+        barn.store(new ResourceStack(ResourceType.WATER, 0));
 
-        farmHouse = new FarmHouse(13, 12, 3, 3, 2);
+        farmHouse = new FarmHouse(13, 12, 3, 3, 2, this);
         farmHouse.setGameState(this);
 
         well = new Well(16, 5, 2, 2, 100, 1.0, 3, farmHouse);
         well.setGameState(this);
+        well.setCurrentWater(well.getMaxWater());
 
         mill = new Mill(5, 11, 3, 3, 3, farmHouse);
         mill.setGameState(this);
@@ -105,8 +108,24 @@ public class GameState {
         fields[1][1] = new Field(19, 6, 8, 4, 3, farmHouse); // champ4
         fields[1][1].setContext(this, 1, 1);
 
-        fields[0][1].water();
-        fields[1][1].water();
+        // fields[0][1].water();
+        // fields[1][1].water();
+    }
+
+    public void onHouseClosed() {
+        gameScreen.onHouseClosed();
+    }
+
+    public void onFieldWatered() {
+        if (gameScreen != null) {
+            gameScreen.onFieldWatered();
+        }
+    }
+
+    public void onFieldPlanted() {
+        if (gameScreen != null) {
+            gameScreen.onFieldPlanted();
+        }
     }
 
     public ABuilding getBuildingAt(int tileX, int tileY) {
@@ -142,6 +161,10 @@ public class GameState {
 
     public ABuilding getSelectedBuilding() {
         return selectedBuilding;
+    }
+
+    public void clearSelectedBuilding() {
+        selectedBuilding = null;
     }
 
     public void update(float delta) {
@@ -199,6 +222,7 @@ public class GameState {
         if (assets != null && assets.wateringSound != null) {
             assets.wateringSound.play(sfxVolume);
         }
+        onFieldWatered();
     }
 
     /**
@@ -226,6 +250,7 @@ public class GameState {
             barn.remove(ResourceType.MONEY, cost);
         }
         field.plant(plant);
+        onFieldPlanted();
 
         playSound(assets != null ? assets.plantingSound : null);
         if (cost > 0) {
@@ -339,6 +364,9 @@ public class GameState {
 
     public void setTimeScale(float timeScale) {
         this.timeScale = Math.max(0f, timeScale);
+        if (gameScreen != null) {
+            gameScreen.onTimeScaleChanged(this.timeScale);
+        }
     }
 
     public float getTimeScale() {

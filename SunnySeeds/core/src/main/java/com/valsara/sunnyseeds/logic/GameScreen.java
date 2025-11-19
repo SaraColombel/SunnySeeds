@@ -27,7 +27,6 @@ import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
@@ -43,11 +42,9 @@ import com.valsara.sunnyseeds.entities.Well;
 import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.HUD;
 import java.util.Arrays;
-import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 public class GameScreen implements Screen {
 
-    private final Main game;
     private final Assets assets;
     private final SpriteBatch batch;
     private OrthographicCamera camera;
@@ -106,11 +103,10 @@ public class GameScreen implements Screen {
     private IntroDialog introDialog;
 
     public GameScreen(Main game, Assets assets) {
-        this.game = game;
         this.assets = assets;
 
         this.batch = game.getBatch();
-        this.gameState = new GameState();
+        this.gameState = new GameState(this);
         this.gameState.setAssets(assets);
         this.gameState.setSfxVolume(sfxVolume);
     }
@@ -234,7 +230,6 @@ public class GameScreen implements Screen {
         if (Gdx.input.justTouched()) {
             playClickSound();
 
-            // est-ce qu'on clique sur l'UI ?
             Vector2 stageCoords = uiStage.screenToStageCoordinates(
                     new Vector2(Gdx.input.getX(), Gdx.input.getY()));
             Actor hit = uiStage.hit(stageCoords.x, stageCoords.y, true);
@@ -250,6 +245,16 @@ public class GameScreen implements Screen {
             int tileX = (int) (worldPos.x / Constants.TILE_SIZE);
             int tileY = (int) (worldPos.y / Constants.TILE_SIZE);
 
+            ABuilding previousSelection = gameState.getSelectedBuilding();
+            ABuilding targetBuilding = gameState.getBuildingAt(tileX, tileY);
+
+            if (previousSelection instanceof FarmHouse && targetBuilding != previousSelection) {
+                gameState.clearSelectedBuilding();
+                uiStage.clear();
+                gameState.onHouseClosed();
+                return;
+            }
+
             gameState.selectBuildingAt(tileX, tileY);
 
             ABuilding selected = gameState.getSelectedBuilding();
@@ -263,6 +268,30 @@ public class GameScreen implements Screen {
             } else {
                 System.out.println("Clicked on empty tile (" + tileX + ", " + tileY + ")");
             }
+        }
+    }
+
+    public void onHouseClosed() {
+        if (introDialog != null) {
+            introDialog.advanceAfterSeedsIfNeeded();
+        }
+    }
+
+    public void onFieldWatered() {
+        if (introDialog != null) {
+            introDialog.onFieldWatered();
+        }
+    }
+
+    public void onFieldPlanted() {
+        if (introDialog != null) {
+            introDialog.onFieldPlanted();
+        }
+    }
+
+    public void onTimeScaleChanged(float newScale) {
+        if (introDialog != null) {
+            introDialog.onTimeScaleChanged(newScale);
         }
     }
 
@@ -707,9 +736,7 @@ public class GameScreen implements Screen {
             this.y = y;
             this.speedX = speedX;
             this.speedY = speedY;
-            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; // corrige
-                                                                                                 // l’orientation du
-                                                                                                 // sprite
+            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f;
         }
 
         void update(float delta) {
@@ -845,18 +872,27 @@ public class GameScreen implements Screen {
         return Math.max(0f, Math.min(1f, v));
     }
 
-    private static class IntroDialog {
+    // ---------- Dialogue d'introduction ----------
+    private class IntroDialog {
+        private static final float INITIAL_DISPLAY_DELAY = 0.6f;
         private final Stage stage;
         private final Image background;
         private final Label textLabel;
         private final List<String> messages;
         private int currentIndex = 0;
-        private float typeTimer = 0f;
-        private int visibleChars = 0;
         private boolean active = true;
-        private final float charsPerSecond = 30f;
+        private boolean visible = true;
+        private boolean hasWateredField = false;
+        private boolean pendingWaterAdvance = false;
+        private boolean hasPlantedField = false;
+        private boolean pendingPlantAdvance = false;
+        private boolean hasAcceleratedTime = false;
+        private boolean pendingAccelerateAdvance = false;
+        private boolean harvestReady = false;
         private final BitmapFont textFont;
         private final GameState gameState;
+        private boolean awaitingInitialDisplay = true;
+        private float initialDelayTimer = INITIAL_DISPLAY_DELAY;
 
         IntroDialog(Stage stage, Assets assets, GameState gameState) {
             this.stage = stage;
@@ -878,7 +914,7 @@ public class GameScreen implements Screen {
             float padding = 30f;
             float textHeight = background.getHeight() - padding * 2f - 60f;
             textLabel.setSize(background.getWidth() - padding * 2f - 275f, textHeight);
-            textLabel.setPosition(background.getX() + padding + 275f, background.getY() + padding - 45f);
+            textLabel.setPosition(background.getX() + padding + 275f, background.getY() + padding - 50f);
             stage.addActor(textLabel);
 
             TextFieldStyle fieldStyle = new TextFieldStyle();
@@ -886,11 +922,16 @@ public class GameScreen implements Screen {
             fieldStyle.fontColor = Color.valueOf("5A4630");
 
             messages = Arrays.asList(
-                    "Bienvenue à SunnySeeds ! Ton grand-père t’a laissé sa ferme, un endroit calme où tout peut recommencer. Prends soin de tes terres, plante, arrose, récolte…",
-                    "Va à la boutique dans ta maison et achète des graines. Elles te serviront pour démarrer tes cultures.",
-                    "Enchanté de te rencontrer !");
-
-            resetTypewriter();
+                    "Bienvenue à SunnySeeds ! \nTon grand-père t’a laissé sa ferme, un endroit calme où tout peut recommencer. Prends soin de tes terres, plante, arrose, récolte. . .",
+                    "Clique sur ta maison pour accéder à la boutique, et achète des graines de blé. Elles te serviront pour démarrer tes cultures.",
+                    "Super ! \nMaintenant, il faut arroser la terre pour pouvoir planter tes graines. Utilise le puit pour remplir ta réserve d'eau, puis arrose un champ.",
+                    "Parfait ! Ton champ étant bien arrosé, séléctionne le en cliquant dessus puis choisis les graines que tu as acheté pour les planter.",
+                    "Tu peux accélerer le temps en cliquant sur le bouton en haut à droite, à côté de l'horloge.\nAppuie sur la barre espace pour mettre en pause.",
+                    "Ton blé est prêt ! Récolte-le en cliquant sur le champ, puis vends-le à la ferme pour gagner de l'argent. Tu peux voir tes stocks dans la grange.",
+                    "Avec l'argent gagné, tu pourras acheter des graines plus variées, améliorer ta ferme, et bien plus encore.",
+                    "Tu es maintenant prêt à commencer ta nouvelle vie de fermier ! Bonne chance et amuse-toi bien !");
+            showCurrentMessage();
+            hideDialogActors();
         }
 
         private BitmapFont createFont() {
@@ -906,12 +947,42 @@ public class GameScreen implements Screen {
             if (!active) {
                 return;
             }
-            typeTimer += delta;
-            String fullText = messages.get(currentIndex);
-            int targetChars = Math.min(fullText.length(), (int) (typeTimer * charsPerSecond));
-            if (targetChars != visibleChars) {
-                visibleChars = targetChars;
-                textLabel.setText(fullText.substring(0, visibleChars));
+            if (awaitingInitialDisplay) {
+                initialDelayTimer -= delta;
+                if (initialDelayTimer <= 0f) {
+                    awaitingInitialDisplay = false;
+                    showDialogActors();
+                } else {
+                    return;
+                }
+            }
+            if (pendingWaterAdvance && hasWateredField && canShowProgressDialog()) {
+                pendingWaterAdvance = false;
+                nextDialog();
+                return;
+            }
+            if (pendingPlantAdvance && hasPlantedField && canShowProgressDialog()) {
+                pendingPlantAdvance = false;
+                nextDialog();
+                return;
+            }
+            if (!harvestReady && hasAcceleratedTime && isHarvestReady()) {
+                harvestReady = true;
+                if (gameState != null) {
+                    gameState.setTimeScale(1f);
+                }
+                if (currentIndex == 4) {
+                    if (canShowProgressDialog()) {
+                        nextDialog();
+                    } else {
+                        pendingAccelerateAdvance = true;
+                    }
+                }
+                return;
+            }
+            if (pendingAccelerateAdvance && canShowProgressDialog()) {
+                pendingAccelerateAdvance = false;
+                nextDialog();
             }
         }
 
@@ -919,17 +990,28 @@ public class GameScreen implements Screen {
             if (!active) {
                 return false;
             }
+            if (!visible) {
+                return false;
+            }
             if (Gdx.input.justTouched()) {
-                String fullText = messages.get(currentIndex);
-                boolean fullyShown = visibleChars >= fullText.length();
-                if (!fullyShown) {
-                    visibleChars = fullText.length();
-                    textLabel.setText(fullText);
+                if (currentIndex == 1 && !hasWheatSeeds()) {
+                    hideDialogActors();
                     return true;
                 }
-
-                if (currentIndex == 1 && !hasWheatSeeds()) {
-                    return false;
+                if (currentIndex == 2 && !hasWateredField) {
+                    hideDialogActors();
+                    pendingWaterAdvance = false;
+                    return true;
+                }
+                if (currentIndex == 3 && !hasPlantedField) {
+                    hideDialogActors();
+                    pendingPlantAdvance = false;
+                    return true;
+                }
+                if (currentIndex == 4 && !harvestReady) {
+                    hideDialogActors();
+                    pendingAccelerateAdvance = false;
+                    return true;
                 }
                 nextDialog();
                 return true;
@@ -944,30 +1026,118 @@ public class GameScreen implements Screen {
             return gameState.getBarn().getQuantity(ResourceType.WHEAT_SEED) > 0;
         }
 
+        private boolean isHarvestReady() {
+            if (gameState == null || gameState.getFields() == null) {
+                return false;
+            }
+            for (Field[] column : gameState.getFields()) {
+                if (column == null) {
+                    continue;
+                }
+                for (Field field : column) {
+                    if (field != null && field.canHarvest()) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         private void nextDialog() {
             currentIndex++;
+            pendingWaterAdvance = false;
+            pendingPlantAdvance = false;
+            pendingAccelerateAdvance = false;
             if (currentIndex >= messages.size()) {
                 dispose();
                 active = false;
                 return;
             }
-            resetTypewriter();
+            showDialogActors();
+            showCurrentMessage();
         }
 
-        private void resetTypewriter() {
-            typeTimer = 0f;
-            visibleChars = 0;
-            textLabel.setText("");
+        private void showCurrentMessage() {
+            if (!messages.isEmpty() && currentIndex >= 0 && currentIndex < messages.size()) {
+                textLabel.setText(messages.get(currentIndex));
+            }
+        }
+
+        private boolean canShowProgressDialog() {
+            if (gameState == null) {
+                return true;
+            }
+            return gameState.getSelectedBuilding() == null;
         }
 
         boolean isActive() {
             return active;
         }
 
+        public void advanceAfterSeedsIfNeeded() {
+            if (!active) {
+                return;
+            }
+            if (currentIndex == 1 && hasWheatSeeds()) {
+                nextDialog();
+            }
+        }
+
+        public void onFieldWatered() {
+            hasWateredField = true;
+            if (!active) {
+                return;
+            }
+            if (currentIndex == 2) {
+                if (canShowProgressDialog()) {
+                    nextDialog();
+                } else {
+                    pendingWaterAdvance = true;
+                }
+            }
+        }
+
+        public void onFieldPlanted() {
+            hasPlantedField = true;
+            if (!active) {
+                return;
+            }
+            if (currentIndex == 3) {
+                if (canShowProgressDialog()) {
+                    nextDialog();
+                } else {
+                    pendingPlantAdvance = true;
+                }
+            }
+        }
+
+        public void onTimeScaleChanged(float newScale) {
+            if (newScale > 1f) {
+                hasAcceleratedTime = true;
+            }
+        }
+
         private void dispose() {
+            hideDialogActors();
+            textFont.dispose();
+        }
+
+        private void hideDialogActors() {
+            if (!visible) {
+                return;
+            }
+            visible = false;
             background.remove();
             textLabel.remove();
-            textFont.dispose();
+        }
+
+        private void showDialogActors() {
+            if (visible) {
+                return;
+            }
+            visible = true;
+            stage.addActor(background);
+            stage.addActor(textLabel);
         }
     }
 

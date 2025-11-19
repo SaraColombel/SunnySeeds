@@ -14,7 +14,6 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
 import com.valsara.sunnyseeds.ui.MessageOverlay;
-import com.valsara.sunnyseeds.entities.ResourceType;
 
 import java.util.*;
 import java.util.function.Supplier;
@@ -492,6 +491,9 @@ public class Field extends ABuilding {
             @Override
             public void clicked(InputEvent event, float x1, float y1) {
                 uiStage.clear();
+                if (gameState != null) {
+                    gameState.clearSelectedBuilding();
+                }
             }
         });
     }

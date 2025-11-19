@@ -167,10 +167,11 @@ public class FarmHouse extends ABuilding {
      * Crée une FarmHouse avec sa position sur la map, son niveau max
      * et initialise les prix d'achat/vente par défaut.
      */
-    public FarmHouse(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel) {
+    public FarmHouse(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel, GameState gameState) {
         super("Farm House", tileX, tileY, tileWidth, tileHeight, maxLevel, 350);
         this.buyPrices = new EnumMap<>(ResourceType.class);
         this.sellPrices = new EnumMap<>(ResourceType.class);
+        this.gameState = gameState;
         initDefaultPrices();
     }
 
@@ -193,8 +194,8 @@ public class FarmHouse extends ABuilding {
 
         sellPrices.put(ResourceType.WHEAT, 10);
         sellPrices.put(ResourceType.WHEAT_SEED, 2);
-        sellPrices.put(ResourceType.CARROT, 7);
-        sellPrices.put(ResourceType.FLOUR, 40);
+        sellPrices.put(ResourceType.CARROT, 20);
+        sellPrices.put(ResourceType.FLOUR, 33);
     }
 
     /**
@@ -488,6 +489,7 @@ public class FarmHouse extends ABuilding {
             @Override
             public void clicked(InputEvent event, float x1, float y1) {
                 uiStage.clear();
+                gameState.onHouseClosed();
             }
         });
     }
