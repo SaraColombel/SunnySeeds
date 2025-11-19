@@ -172,6 +172,24 @@ public class GameState {
 
     }
 
+    public void applyRainWater(float delta) {
+        if (delta <= 0f || fields == null) {
+            return;
+        }
+        float refillRate = well != null ? (float) well.getRefillRate() : 0f;
+        if (refillRate <= 0f) {
+            return;
+        }
+        for (int x = 0; x < FIELD_COLS; x++) {
+            for (int y = 0; y < FIELD_ROWS; y++) {
+                Field field = fields[x][y];
+                if (field != null) {
+                    field.fillFromRain(refillRate, delta);
+                }
+            }
+        }
+    }
+
     // ---------- Actions de gameplay ----------
 
     /**

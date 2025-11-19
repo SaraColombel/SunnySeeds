@@ -555,6 +555,7 @@ public class GameScreen implements Screen {
             handleStormLogic(scaledDelta);
             spawnRainDrops(scaledDelta);
             spawnAmbientSplashes(scaledDelta);
+            gameState.applyRainWater(scaledDelta);
             if (rainTimer <= 0f) {
                 stopRain();
             }
@@ -626,7 +627,7 @@ public class GameScreen implements Screen {
             float y = Constants.MAP_HEIGHT * Constants.TILE_SIZE + randRange(20f, 140f);
             float impactY = randRange(RAIN_SPLASH_MIN_Y, RAIN_SPLASH_MAX_Y);
             float speedY = randRange(RAIN_DROP_MIN_SPEED, RAIN_DROP_MAX_SPEED);
-            float speedX = -randRange(140f, 240f); // vent dominant vers la gauche
+            float speedX = -randRange(140f, 240f);
             rainDrops.add(new RainDrop(x, y, speedX, speedY, impactY));
         }
     }
@@ -769,9 +770,7 @@ public class GameScreen implements Screen {
             this.speedX = speedX;
             this.speedY = speedY;
             this.impactY = impactY;
-            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; // corrige
-                                                                                                 // l’orientation du
-                                                                                                 // sprite
+            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; 
         }
 
         void update(float delta) {

@@ -42,6 +42,10 @@ public class Well extends ABuilding {
         return maxWater;
     }
 
+    public double getRefillRate() {
+        return refillRate;
+    }
+
     public double getFillRatio() {
         if (maxWater <= 0)
             return 0.0;
