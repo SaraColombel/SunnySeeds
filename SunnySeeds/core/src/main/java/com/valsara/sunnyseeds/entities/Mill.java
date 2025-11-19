@@ -15,10 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
-import com.valsara.sunnyseeds.entities.Barn;
 import com.valsara.sunnyseeds.ui.MessageOverlay;
-import com.valsara.sunnyseeds.entities.ResourceType;
-import com.valsara.sunnyseeds.entities.ResourceStack;
 
 public class Mill extends ABuilding {
     private int level;

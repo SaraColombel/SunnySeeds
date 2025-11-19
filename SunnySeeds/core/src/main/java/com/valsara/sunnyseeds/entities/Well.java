@@ -22,7 +22,6 @@ public class Well extends ABuilding {
     private final int maxWater;
     private final double refillRate;
     private double refillAccumulator;
-    private final FarmHouse farmHouse;
 
     public Well(int tileX, int tileY, int tileWidth, int tileHeight, int maxWater, double refillRate, int maxLevel,
             FarmHouse farmhouse) {
@@ -31,7 +30,6 @@ public class Well extends ABuilding {
         this.refillRate = refillRate;
         this.currentWater = 0;
         this.refillAccumulator = 0.0;
-        this.farmHouse = farmhouse;
     }
 
     public int getCurrentWater() {
@@ -148,7 +146,7 @@ public class Well extends ABuilding {
     private Group uiRoot;
     private Image background, upgradeBg;
     private Label uiTitle, levelLabel, waterLabel, upgradeLabel, priceLabel, waterStockLabel;
-    private BitmapFont blackFont, extraBoldFont, boldFont, mediumFont, smallFont;
+    private BitmapFont blackFont, boldFont, mediumFont, smallFont;
     private GameState gameState;
 
     // pour les icônes
@@ -183,10 +181,6 @@ public class Well extends ABuilding {
         FreeTypeFontGenerator.FreeTypeFontParameter blackParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
         blackParam.size = 34;
         blackFont = blackGen.generateFont(blackParam);
-
-        FreeTypeFontGenerator.FreeTypeFontParameter extraBoldParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        extraBoldParam.size = 32;
-        extraBoldFont = extraBoldGen.generateFont(extraBoldParam);
 
         FreeTypeFontGenerator.FreeTypeFontParameter boldParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
         boldParam.size = 26;
@@ -291,7 +285,7 @@ public class Well extends ABuilding {
                 new Label.LabelStyle(boldFont, Color.valueOf("30475A")));
         stockerLabel.pack();
         stockerLabel.setPosition(
-                btnX + 65,
+                btnX + 50,
                 btnY + (stockerBg.getHeight() - stockerLabel.getHeight()) / 2f);
         stockerLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(stockerLabel);
