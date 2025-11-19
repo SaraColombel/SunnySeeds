@@ -52,6 +52,7 @@ public class GameScreen implements Screen {
     private final GameState gameState;
     private Stage uiStage;
     private HUD hud;
+    private IntroDialog introDialog;
     private static final int CROP_BLOCK_WIDTH_TILES = 1;
     private static final int CROP_BLOCK_HEIGHT_TILES = 1;
     private static final int PARAMETERS_TILE_X = Constants.MAP_WIDTH - 1;
