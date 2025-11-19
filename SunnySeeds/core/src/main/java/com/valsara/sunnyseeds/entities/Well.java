@@ -158,6 +158,7 @@ public class Well extends ABuilding {
         addTitles();
         buildWellUI(uiStage);
         addUpgradeButton(uiStage);
+        addCloseButton(uiStage);
         addWaterStatus();
 
         uiStage.addActor(uiRoot);
@@ -296,7 +297,7 @@ public class Well extends ABuilding {
 
         waterStockLabel = new Label(
                 currentWater + "",
-                new Label.LabelStyle(mediumFont, Color.valueOf("30475A")));
+                new Label.LabelStyle(smallFont, Color.valueOf("30475A")));
         waterStockLabel.pack();
         waterStockLabel.setPosition(
                 waterIconLocal.getX() + waterIconLocal.getWidth() + 10,
@@ -404,6 +405,23 @@ public class Well extends ABuilding {
         coinIconLocal.addListener(upgradeListener);
         priceLabel.setTouchable(Touchable.enabled);
         priceLabel.addListener(upgradeListener);
+    }
+
+    private void addCloseButton(Stage uiStage) {
+        Label closeLabel = new Label("X", new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
+        closeLabel.pack();
+        float padding = 12f;
+        float x = background.getWidth() - closeLabel.getWidth() - padding - 20f;
+        float y = background.getHeight() - closeLabel.getHeight() - padding - 35f;
+        closeLabel.setPosition(x, y);
+        uiRoot.addActor(closeLabel);
+
+        closeLabel.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x1, float y1) {
+                uiStage.clear();
+            }
+        });
     }
 
     private void centerUiRoot(Stage uiStage) {

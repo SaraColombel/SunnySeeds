@@ -49,6 +49,7 @@ public class GameState {
     private static final String DEFAULT_SAVE_FILE = "savegame.json";
     private static final int PARAMETERS_TILE_X = Constants.MAP_WIDTH - 1;
     private static final int PARAMETERS_TILE_Y = Constants.MAP_HEIGHT - 1;
+    private static final int[] FIELD_UPGRADE_COST_TIERS = { 50, 100, 150, 200 };
 
     public GameState(GameScreen gameScreen) {
         init();
@@ -85,13 +86,13 @@ public class GameState {
         // Création des bâtiments
         barn = new Barn(20, 11, 7, 4, 3);
         barn.setGameState(this);
-        barn.store(new ResourceStack(ResourceType.MONEY, 100));
+        barn.store(new ResourceStack(ResourceType.MONEY, 150));
         barn.store(new ResourceStack(ResourceType.WATER, 0));
 
         farmHouse = new FarmHouse(13, 12, 3, 3, 2, this);
         farmHouse.setGameState(this);
 
-        well = new Well(16, 5, 2, 2, 100, 1.0, 3, farmHouse);
+        well = new Well(16, 5, 2, 2, 120, 1.3, 3, farmHouse);
         well.setGameState(this);
         well.setCurrentWater(well.getMaxWater());
 
@@ -301,6 +302,31 @@ public class GameState {
 
     public Field[][] getFields() {
         return fields;
+    }
+
+    public int getFieldUpgradeCost() {
+        int totalUpgrades = getTotalFieldUpgrades();
+        int index = Math.min(totalUpgrades, FIELD_UPGRADE_COST_TIERS.length - 1);
+        return FIELD_UPGRADE_COST_TIERS[index];
+    }
+
+    private int getTotalFieldUpgrades() {
+        if (fields == null) {
+            return 0;
+        }
+        int upgrades = 0;
+        for (Field[] column : fields) {
+            if (column == null) {
+                continue;
+            }
+            for (Field field : column) {
+                if (field == null) {
+                    continue;
+                }
+                upgrades += Math.max(0, field.getLevel() - 1);
+            }
+        }
+        return upgrades;
     }
 
     public Barn getBarn() {

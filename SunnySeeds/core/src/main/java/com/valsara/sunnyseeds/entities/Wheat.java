@@ -10,6 +10,6 @@ public class Wheat extends Plant {
                 25,
                 ResourceType.WHEAT_SEED,
                 1,
-                10);
+                4);
     }
 }

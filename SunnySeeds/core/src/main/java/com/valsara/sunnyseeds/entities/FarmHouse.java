@@ -192,9 +192,9 @@ public class FarmHouse extends ABuilding {
         buyPrices.put(ResourceType.WATER, 5);
         buyPrices.put(ResourceType.WHEAT, 15);
 
-        sellPrices.put(ResourceType.WHEAT, 10);
+        sellPrices.put(ResourceType.WHEAT, 15);
         sellPrices.put(ResourceType.WHEAT_SEED, 2);
-        sellPrices.put(ResourceType.CARROT, 20);
+        sellPrices.put(ResourceType.CARROT, 22);
         sellPrices.put(ResourceType.FLOUR, 33);
     }
 

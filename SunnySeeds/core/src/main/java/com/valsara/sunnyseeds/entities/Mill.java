@@ -18,7 +18,6 @@ import com.valsara.sunnyseeds.logic.GameState;
 import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 public class Mill extends ABuilding {
-    private int level;
     private int wheatCostPerFlour = 10;
     private int flourProduced = 1;
     private int millingDurationHours = 6;
@@ -26,7 +25,6 @@ public class Mill extends ABuilding {
 
     public Mill(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel, FarmHouse farmhouse) {
         super("Mill", tileX, tileY, tileWidth, tileHeight, maxLevel, 200);
-        this.level = 1;
         this.farmHouse = farmhouse;
     }
 
