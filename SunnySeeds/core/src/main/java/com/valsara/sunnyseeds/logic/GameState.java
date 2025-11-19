@@ -5,7 +5,6 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import com.valsara.sunnyseeds.entities.ABuilding;
@@ -59,6 +58,21 @@ public class GameState {
 
     public void setSfxVolume(float volume) {
         this.sfxVolume = Math.max(0f, Math.min(1f, volume));
+    }
+
+    public static String getDefaultSaveFileName() {
+        return DEFAULT_SAVE_FILE;
+    }
+
+    public static void deleteSaveFile() {
+        FileHandle file = Gdx.files.local(DEFAULT_SAVE_FILE);
+        if (file.exists()) {
+            boolean deleted = file.delete();
+            System.out.println("[GameState] Suppression de la sauvegarde (" + file.path() + ") : "
+                    + (deleted ? "OK" : "ÉCHEC"));
+        } else {
+            System.out.println("[GameState] Aucune sauvegarde à supprimer (" + file.path() + ")");
+        }
     }
 
     public void playBuySound() {
@@ -319,7 +333,8 @@ public class GameState {
             json.setOutputType(JsonWriter.OutputType.json);
             FileHandle file = Gdx.files.local(fileName);
             file.writeString(json.toJson(data), false);
-            System.out.println("Partie sauvegardée dans " + fileName);
+            System.out.println("Partie sauvegardée dans " + file.file().getAbsolutePath() + " (" + file.length()
+                    + " octets)");
             return true;
         } catch (Exception e) {
             e.printStackTrace();
@@ -334,14 +349,18 @@ public class GameState {
     public boolean loadFromFile(String fileName) {
         FileHandle file = Gdx.files.local(fileName);
         if (!file.exists()) {
-            System.out.println("Fichier de sauvegarde introuvable (" + fileName + ")");
+            System.out.println("Fichier de sauvegarde introuvable (" + file.file().getAbsolutePath() + ")");
+            return false;
+        }
+        if (file.length() == 0) {
+            System.out.println("Fichier de sauvegarde vide (" + file.file().getAbsolutePath() + ")");
             return false;
         }
         try {
             Json json = new Json();
             SaveData data = json.fromJson(SaveData.class, file.readString());
             applySaveData(data);
-            System.out.println("Partie chargée depuis " + fileName);
+            System.out.println("Partie chargée depuis " + file.file().getAbsolutePath());
             return true;
         } catch (Exception e) {
             e.printStackTrace();
@@ -416,9 +435,9 @@ public class GameState {
         data.wellUpgradeCost = well.getUpgradeCost();
         data.wellWater = well.getCurrentWater();
 
-        data.barnResources = new EnumMap<>(ResourceType.class);
+        data.barnResources = new java.util.HashMap<>();
         for (ResourceType type : ResourceType.values()) {
-            data.barnResources.put(type, barn.getQuantity(type));
+            data.barnResources.put(type.name(), barn.getQuantity(type));
         }
 
         data.fields = new ArrayList<>();
@@ -457,7 +476,7 @@ public class GameState {
 
         if (data.barnResources != null) {
             for (ResourceType type : ResourceType.values()) {
-                Integer qty = data.barnResources.get(type);
+                Integer qty = data.barnResources.get(type.name());
                 if (qty != null) {
                     barn.setQuantity(type, qty);
                 }
@@ -493,7 +512,7 @@ public class GameState {
         public int wellWater;
         public int millLevel;
         public int millUpgradeCost;
-        public Map<ResourceType, Integer> barnResources;
+        public Map<String, Integer> barnResources;
         public List<Field.FieldSaveData> fields;
     }
 

@@ -35,6 +35,7 @@ import com.valsara.sunnyseeds.entities.ResourceType;
 import com.valsara.sunnyseeds.entities.Well;
 import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.HUD;
+import com.valsara.sunnyseeds.ui.ParametersMenu;
 
 public class GameScreen implements Screen {
 
@@ -294,7 +295,8 @@ public class GameScreen implements Screen {
             int tileY = (int) (worldPos.y / Constants.TILE_SIZE);
 
             if (gameState.isParametersTile(tileX, tileY)) {
-                System.out.println("Clicked on parameters tile (" + tileX + ", " + tileY + ")");
+                uiStage.clear();
+                openParametersMenu();
                 return;
             }
 
@@ -312,6 +314,10 @@ public class GameScreen implements Screen {
                 System.out.println("Clicked on empty tile (" + tileX + ", " + tileY + ")");
             }
         }
+    }
+
+    private void openParametersMenu() {
+        ParametersMenu.show(uiStage, this, gameState);
     }
 
     private void handleSpacePause() {
@@ -440,6 +446,10 @@ public class GameScreen implements Screen {
 
     public float getSfxVolume() {
         return sfxVolume;
+    }
+
+    public boolean loadFromSave() {
+        return gameState.loadFromFile();
     }
 
     private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {
