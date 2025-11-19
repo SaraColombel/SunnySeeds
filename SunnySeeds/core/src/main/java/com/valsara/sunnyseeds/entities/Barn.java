@@ -30,7 +30,7 @@ public class Barn extends ABuilding {
     private Group uiRoot;
     private Image background, upgradeBg, coinIcon;
     private Label titleLabel, levelLabel, upgradeLabel, priceLabel;
-    private BitmapFont levelFont, mediumFont, rowFont, blackFont, smallFont, mediumBigFont;
+    private BitmapFont levelFont, mediumFont, rowFont, blackFont, smallFont;
     private Texture rowBgTex, coinTex, seedTex, wheatIconTex, carrotIconTex, waterIconTex, flourIconTex;
     private Map<ResourceType, Texture> resourceIcons;
     private GameState gameState;
@@ -200,10 +200,6 @@ public class Barn extends ABuilding {
         FreeTypeFontGenerator.FreeTypeFontParameter blackParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
         blackParam.size = 34;
         blackFont = blackGen.generateFont(blackParam);
-
-        FreeTypeFontGenerator.FreeTypeFontParameter mediumBigParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        mediumBigParam.size = 32;
-        mediumBigFont = extraBoldGen.generateFont(mediumBigParam);
 
         FreeTypeFontGenerator.FreeTypeFontParameter mediumParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
         mediumParam.size = 26;
