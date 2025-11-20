@@ -35,6 +35,7 @@ public class Field extends ABuilding {
 
     private Plant currentPlant;
     private float waterConsumptionBuffer;
+    private float rainFillBuffer;
     private double growthProgress;
     private int waterLevel;
     private CultivationState cultivationState;
@@ -48,6 +49,7 @@ public class Field extends ABuilding {
         super("Field", tileX, tileY, tileWidth, tileHeight, maxLevel, 100);
         this.currentPlant = null;
         this.waterConsumptionBuffer = 0f;
+        this.rainFillBuffer = 0f;
         this.growthProgress = 0.0;
         this.waterLevel = 0;
         this.cultivationState = CultivationState.EMPTY;
@@ -109,7 +111,30 @@ public class Field extends ABuilding {
             waterLevel = 0;
             state = FieldState.DRY;
             waterConsumptionBuffer = 0f;
+            rainFillBuffer = 0f;
             refreshWaterButtonCost();
+        }
+    }
+
+    public void fillFromRain(float unitsPerSecond, float delta) {
+        if (unitsPerSecond <= 0f || delta <= 0f || waterLevel >= MAX_WATER) {
+            return;
+        }
+        rainFillBuffer += unitsPerSecond * delta;
+        int units = (int) rainFillBuffer;
+        if (units <= 0) {
+            return;
+        }
+        rainFillBuffer -= units;
+        int previousLevel = waterLevel;
+        waterLevel = Math.min(MAX_WATER, waterLevel + units);
+        if (waterLevel > previousLevel) {
+            state = FieldState.WET;
+            refreshWaterLabel();
+            refreshWaterButtonCost();
+        }
+        if (waterLevel >= MAX_WATER) {
+            rainFillBuffer = 0f;
         }
     }
 

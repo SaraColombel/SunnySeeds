@@ -42,6 +42,7 @@ import com.valsara.sunnyseeds.entities.ResourceType;
 import com.valsara.sunnyseeds.entities.Well;
 import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.HUD;
+import com.valsara.sunnyseeds.ui.ParametersMenu;
 import java.util.Arrays;
 
 public class GameScreen implements Screen {
@@ -331,7 +332,8 @@ public class GameScreen implements Screen {
             }
 
             if (gameState.isParametersTile(tileX, tileY)) {
-                System.out.println("Clicked on parameters tile (" + tileX + ", " + tileY + ")");
+                uiStage.clear();
+                openParametersMenu();
                 return;
             }
 
@@ -349,6 +351,10 @@ public class GameScreen implements Screen {
                 System.out.println("Clicked on empty tile (" + tileX + ", " + tileY + ")");
             }
         }
+    }
+
+    private void openParametersMenu() {
+        ParametersMenu.show(uiStage, this, gameState);
     }
 
     public void onHouseClosed() {
@@ -508,6 +514,10 @@ public class GameScreen implements Screen {
         return sfxVolume;
     }
 
+    public boolean loadFromSave() {
+        return gameState.loadFromFile();
+    }
+
     private void drawScaledByHeight(Texture tex, int tilesHigh, int tileX, int tileY) {
         int w = tex.getWidth();
         int h = tex.getHeight();
@@ -621,6 +631,7 @@ public class GameScreen implements Screen {
             handleStormLogic(scaledDelta);
             spawnRainDrops(scaledDelta);
             spawnAmbientSplashes(scaledDelta);
+            gameState.applyRainWater(scaledDelta);
             if (rainTimer <= 0f) {
                 stopRain();
             }
@@ -692,7 +703,7 @@ public class GameScreen implements Screen {
             float y = Constants.MAP_HEIGHT * Constants.TILE_SIZE + randRange(20f, 140f);
             float impactY = randRange(RAIN_SPLASH_MIN_Y, RAIN_SPLASH_MAX_Y);
             float speedY = randRange(RAIN_DROP_MIN_SPEED, RAIN_DROP_MAX_SPEED);
-            float speedX = -randRange(140f, 240f); // vent dominant vers la gauche
+            float speedX = -randRange(140f, 240f);
             rainDrops.add(new RainDrop(x, y, speedX, speedY, impactY));
         }
     }
@@ -835,9 +846,7 @@ public class GameScreen implements Screen {
             this.speedX = speedX;
             this.speedY = speedY;
             this.impactY = impactY;
-            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; // corrige
-                                                                                                 // l’orientation du
-                                                                                                 // sprite
+            this.angleDeg = MathUtils.atan2(-speedY, speedX) * MathUtils.radiansToDegrees + 90f; 
         }
 
         void update(float delta) {
