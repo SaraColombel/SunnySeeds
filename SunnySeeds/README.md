@@ -38,7 +38,7 @@ For example, `core:clean` removes `build` folder only from the `core` project.
 classDiagram
     direction LR
 
-    namespace "com.valsara.sunnyseeds.entities" {
+    namespace com_valsara_sunnyseeds_entities {
         class IInspectable {
             <<interface>>
             +onClick()
@@ -204,7 +204,7 @@ classDiagram
         }
     }
 
-    namespace "com.valsara.sunnyseeds.logic" {
+    namespace com_valsara_sunnyseeds_logic {
         class GameState {
             -Barn barn
             -FarmHouse farmHouse
@@ -248,7 +248,7 @@ classDiagram
         class MenuScreen
     }
 
-    namespace "com.valsara.sunnyseeds" {
+    namespace com_valsara_sunnyseeds {
         class Main
         class Assets
         class Constants
@@ -261,14 +261,14 @@ classDiagram
         }
     }
 
-    namespace "com.valsara.sunnyseeds.ui" {
+    namespace com_valsara_sunnyseeds_ui {
         class MessageOverlay {
             <<utility>>
             +static show(Stage,String,boolean,BitmapFont)
         }
     }
 
-    namespace "com.valsara.sunnyseeds.map" {
+    namespace com_valsara_sunnyseeds_map {
         class TileMap
         class TileType
     }
