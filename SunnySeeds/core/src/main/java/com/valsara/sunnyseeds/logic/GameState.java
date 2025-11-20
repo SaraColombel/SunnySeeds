@@ -27,7 +27,6 @@ public class GameState {
     private FarmHouse farmHouse;
     private Well well;
     private Field[][] fields;
-    private ResourceStack money;
     private Assets assets;
     private Mill mill;
     private float sfxVolume = 1f;
@@ -41,6 +40,7 @@ public class GameState {
     // Temps utilisé uniquement pour l'horloge (seconds in‑game)
     private float clockTime = 0f;
     private float timeScale = 1f;
+    private boolean tutorialCompleted = false;
     // Accélère l’écoulement du temps : 1s IRL = 60s in-game (1 minute)
     private static final float TIME_SPEED = 60f;
     private static final int MINUTES_PER_DAY = 24 * 60;
@@ -349,10 +349,6 @@ public class GameState {
         return mill;
     }
 
-    public ResourceStack getMoney() {
-        return money;
-    }
-
     public boolean isParametersTile(int x, int y) {
         return x == PARAMETERS_TILE_X && y == PARAMETERS_TILE_Y;
     }
@@ -459,6 +455,7 @@ public class GameState {
         data.gameTime = gameTime;
         data.clockTime = clockTime;
         data.timeScale = timeScale;
+        data.tutorialCompleted = isTutorialCompleted();
 
         data.millLevel = mill.getLevel();
         data.millUpgradeCost = mill.getUpgradeCost();
@@ -518,6 +515,10 @@ public class GameState {
             }
         }
 
+        if (data.tutorialCompleted != null) {
+            setTutorialCompleted(data.tutorialCompleted);
+        }
+
         if (data.fields != null) {
             for (Field.FieldSaveData fData : data.fields) {
                 Field f = getField(fData.col, fData.row);
@@ -532,6 +533,14 @@ public class GameState {
         if (assets != null) {
             playSound(assets.wellSound);
         }
+    }
+
+    public boolean isTutorialCompleted() {
+        return tutorialCompleted;
+    }
+
+    public void setTutorialCompleted(boolean completed) {
+        tutorialCompleted = completed;
     }
 
     public static class SaveData {
@@ -549,6 +558,7 @@ public class GameState {
         public int millUpgradeCost;
         public Map<ResourceType, Integer> barnResources;
         public List<Field.FieldSaveData> fields;
+        public Boolean tutorialCompleted;
     }
 
     private void playSound(Sound sound) {
