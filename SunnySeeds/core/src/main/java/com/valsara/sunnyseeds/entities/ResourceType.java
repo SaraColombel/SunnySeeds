@@ -7,6 +7,7 @@ public enum ResourceType {
     CARROT_SEED("Graine de carotte"),
     FLOUR("Farine"),
     WATER("Eau"),
+    HEMP("Chanvre"),
     MONEY("Pièces");
 
     private final String displayName;

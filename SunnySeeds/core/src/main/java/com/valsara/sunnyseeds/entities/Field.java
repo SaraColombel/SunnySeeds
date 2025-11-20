@@ -246,6 +246,7 @@ public class Field extends ABuilding {
         return switch (type) {
             case WHEAT -> new Wheat();
             case CARROT -> new Carrot();
+            case HEMP -> new Hemp();
             default -> null;
         };
     }
@@ -702,9 +703,6 @@ public class Field extends ABuilding {
                 MessageOverlay.show(uiStage, "Pas assez de pièces", false, boldFont);
                 return;
             }
-
-            barn.remove(seedType, seedCost);
-            barn.remove(ResourceType.MONEY, moneyCost);
         }
 
         gameState.plantOnField(col, row, plant);

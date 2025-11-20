@@ -56,6 +56,15 @@ public class Assets {
     public Texture carrotStage3LeftTexture;
     public Texture carrotStage3CenterTexture;
     public Texture carrotStage3RightTexture;
+    public Texture hempStage1LeftTexture;
+    public Texture hempStage1CenterTexture;
+    public Texture hempStage1RightTexture;
+    public Texture hempStage2LeftTexture;
+    public Texture hempStage2CenterTexture;
+    public Texture hempStage2RightTexture;
+    public Texture hempStage3LeftTexture;
+    public Texture hempStage3CenterTexture;
+    public Texture hempStage3RightTexture;
     public Texture leaf1Texture;
     public Texture leaf2Texture;
     public Texture leaf3Texture;
@@ -86,12 +95,18 @@ public class Assets {
     public Animation<TextureRegion> carrotStage1Animation;
     public Animation<TextureRegion> carrotStage2Animation;
     public Animation<TextureRegion> carrotStage3Animation;
+    public Animation<TextureRegion> hempStage1Animation;
+    public Animation<TextureRegion> hempStage2Animation;
+    public Animation<TextureRegion> hempStage3Animation;
     public TextureRegion wheatStage1Idle;
     public TextureRegion wheatStage2Idle;
     public TextureRegion wheatStage3Idle;
     public TextureRegion carrotStage1Idle;
     public TextureRegion carrotStage2Idle;
     public TextureRegion carrotStage3Idle;
+    public TextureRegion hempStage1Idle;
+    public TextureRegion hempStage2Idle;
+    public TextureRegion hempStage3Idle;
     public TextureRegion wheatDeadFrame;
     public TextureRegion[] leafRegions;
     public TextureRegion rainDropRegion;
@@ -159,6 +174,15 @@ public class Assets {
         carrotStage3LeftTexture = new Texture(Gdx.files.internal("carrot_3_left1.png"));
         carrotStage3CenterTexture = new Texture(Gdx.files.internal("carrot_3.png"));
         carrotStage3RightTexture = new Texture(Gdx.files.internal("carrot_3_right1.png"));
+        hempStage1LeftTexture = new Texture(Gdx.files.internal("hemp_left1.png"));
+        hempStage1CenterTexture = new Texture(Gdx.files.internal("hemp.png"));
+        hempStage1RightTexture = new Texture(Gdx.files.internal("hemp_right1.png"));
+        hempStage2LeftTexture = new Texture(Gdx.files.internal("hemp_2_left1.png"));
+        hempStage2CenterTexture = new Texture(Gdx.files.internal("hemp_2.png"));
+        hempStage2RightTexture = new Texture(Gdx.files.internal("hemp_2_right1.png"));
+        hempStage3LeftTexture = new Texture(Gdx.files.internal("hemp_3_left1.png"));
+        hempStage3CenterTexture = new Texture(Gdx.files.internal("hemp_3.png"));
+        hempStage3RightTexture = new Texture(Gdx.files.internal("hemp_3_right1.png"));
         leaf1Texture = new Texture(Gdx.files.internal("leaf_1.png"));
         leaf2Texture = new Texture(Gdx.files.internal("leaf_2.png"));
         leaf3Texture = new Texture(Gdx.files.internal("leaf_3.png"));
@@ -277,6 +301,27 @@ public class Assets {
         carrotStage3Animation = new Animation<>(0.15f, carrotStage3Left, carrotStage3Center, carrotStage3Right);
         carrotStage3Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
 
+        TextureRegion hempStage1Left = new TextureRegion(hempStage1LeftTexture);
+        TextureRegion hempStage1Center = new TextureRegion(hempStage1CenterTexture);
+        TextureRegion hempStage1Right = new TextureRegion(hempStage1RightTexture);
+        hempStage1Idle = hempStage1Center;
+        hempStage1Animation = new Animation<>(0.25f, hempStage1Left, hempStage1Center, hempStage1Right);
+        hempStage1Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+
+        TextureRegion hempStage2Left = new TextureRegion(hempStage2LeftTexture);
+        TextureRegion hempStage2Center = new TextureRegion(hempStage2CenterTexture);
+        TextureRegion hempStage2Right = new TextureRegion(hempStage2RightTexture);
+        hempStage2Idle = hempStage2Center;
+        hempStage2Animation = new Animation<>(0.2f, hempStage2Left, hempStage2Center, hempStage2Right);
+        hempStage2Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+
+        TextureRegion hempStage3Left = new TextureRegion(hempStage3LeftTexture);
+        TextureRegion hempStage3Center = new TextureRegion(hempStage3CenterTexture);
+        TextureRegion hempStage3Right = new TextureRegion(hempStage3RightTexture);
+        hempStage3Idle = hempStage3Center;
+        hempStage3Animation = new Animation<>(0.15f, hempStage3Left, hempStage3Center, hempStage3Right);
+        hempStage3Animation.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
+
         wheatDeadFrame = new TextureRegion(wheatDeadTexture);
 
         leafRegions = new TextureRegion[] {
@@ -339,6 +384,15 @@ public class Assets {
         carrotStage3LeftTexture.dispose();
         carrotStage3CenterTexture.dispose();
         carrotStage3RightTexture.dispose();
+        hempStage1LeftTexture.dispose();
+        hempStage1CenterTexture.dispose();
+        hempStage1RightTexture.dispose();
+        hempStage2LeftTexture.dispose();
+        hempStage2CenterTexture.dispose();
+        hempStage2RightTexture.dispose();
+        hempStage3LeftTexture.dispose();
+        hempStage3CenterTexture.dispose();
+        hempStage3RightTexture.dispose();
         leaf1Texture.dispose();
         leaf2Texture.dispose();
         leaf3Texture.dispose();

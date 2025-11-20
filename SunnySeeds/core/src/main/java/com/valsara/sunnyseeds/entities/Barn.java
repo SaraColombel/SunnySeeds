@@ -31,7 +31,7 @@ public class Barn extends ABuilding {
     private Image background, upgradeBg, coinIcon;
     private Label titleLabel, levelLabel, upgradeLabel, priceLabel;
     private BitmapFont levelFont, mediumFont, rowFont, blackFont, smallFont;
-    private Texture rowBgTex, coinTex, seedTex, wheatIconTex, carrotIconTex, waterIconTex, flourIconTex;
+    private Texture rowBgTex, coinTex, seedTex, wheatIconTex, carrotIconTex, waterIconTex, flourIconTex, hempIconTex;
     private Map<ResourceType, Texture> resourceIcons;
     private GameState gameState;
 
@@ -227,6 +227,7 @@ public class Barn extends ABuilding {
         carrotIconTex = new Texture(Gdx.files.internal("Figma/icon/carrot_icon.png"));
         waterIconTex = new Texture(Gdx.files.internal("Figma/icon/water.png"));
         flourIconTex = new Texture(Gdx.files.internal("Figma/icon/flour.png"));
+        hempIconTex = new Texture(Gdx.files.internal("hemp_3.png"));
 
         resourceIcons = new EnumMap<>(ResourceType.class);
         resourceIcons.put(ResourceType.WHEAT, wheatIconTex);
@@ -235,6 +236,7 @@ public class Barn extends ABuilding {
         resourceIcons.put(ResourceType.CARROT_SEED, seedTex);
         resourceIcons.put(ResourceType.FLOUR, flourIconTex);
         resourceIcons.put(ResourceType.WATER, waterIconTex);
+        resourceIcons.put(ResourceType.HEMP, hempIconTex);
         resourceIcons.put(ResourceType.MONEY, coinTex);
     }
 
