@@ -11,6 +11,7 @@ import com.valsara.sunnyseeds.entities.ABuilding;
 import com.valsara.sunnyseeds.entities.Barn;
 import com.valsara.sunnyseeds.entities.FarmHouse;
 import com.valsara.sunnyseeds.entities.Field;
+import com.valsara.sunnyseeds.entities.Hemp;
 import com.valsara.sunnyseeds.entities.Plant;
 import com.valsara.sunnyseeds.entities.ResourceStack;
 import com.valsara.sunnyseeds.entities.ResourceType;
@@ -48,6 +49,13 @@ public class GameState {
     private static final String DEFAULT_SAVE_FILE = "savegame.json";
     private static final int PARAMETERS_TILE_X = Constants.MAP_WIDTH - 1;
     private static final int PARAMETERS_TILE_Y = Constants.MAP_HEIGHT - 1;
+    private static final int HEMP_TILE_X = 4;
+    private static final int HEMP_TILE_Y = 5;
+    private static final int HEMP_SELL_TILE_X = 28;
+    private static final int HEMP_SELL_TILE_Y = 6;
+    private static final int HEMP_BUNDLE_SIZE = 10;
+    private static final int HEMP_BUNDLE_PRICE = 100;
+    private boolean hempEasterShown = false;
     private static final int[] FIELD_UPGRADE_COST_TIERS = { 50, 100, 150, 200 };
 
     public GameState(GameScreen gameScreen) {
@@ -271,33 +279,87 @@ public class GameState {
      */
     public void plantOnField(int col, int row, Plant plant) {
         Field field = fields[col][row];
-        if (plant == null || field == null) {
+        if (plant == null || field == null || barn == null) {
             return;
         }
         if (!field.canPlant(plant)) {
             return;
         }
 
-        int cost = Math.max(0, plant.getPlantingMoneyCost());
+        int seedCost = Math.max(0, plant.getPlantingSeedCost());
+        ResourceType seedType = plant.getSeedType();
+        int moneyCost = Math.max(0, plant.getPlantingMoneyCost());
+
+        int availableSeeds = barn.getQuantity(seedType);
         int availableMoney = barn.getQuantity(ResourceType.MONEY);
-        if (availableMoney < cost) {
+
+        if (availableSeeds < seedCost) {
+            System.out.println("Pas assez de graines pour planter " + plant.getName() + " (" + availableSeeds + "/"
+                    + seedCost + ")");
+            return;
+        }
+        if (availableMoney < moneyCost) {
             System.out
-                    .println("Pas assez de pièces pour planter " + plant.getName() + " (" + availableMoney + "/" + cost
+                    .println("Pas assez de pièces pour planter " + plant.getName() + " (" + availableMoney + "/"
+                            + moneyCost
                             + ")");
             return;
         }
 
-        if (cost > 0) {
-            barn.remove(ResourceType.MONEY, cost);
+        if (seedCost > 0) {
+            barn.remove(seedType, seedCost);
+        }
+        if (moneyCost > 0) {
+            barn.remove(ResourceType.MONEY, moneyCost);
         }
         field.plant(plant);
         onFieldPlanted();
 
         playSound(assets != null ? assets.plantingSound : null);
-        if (cost > 0) {
-            System.out.println("Plantation de " + plant.getName() + " : -" + cost + " pièces (reste "
+        if (moneyCost > 0) {
+            System.out.println("Plantation de " + plant.getName() + " : -" + moneyCost + " pièces (reste "
                     + barn.getQuantity(ResourceType.MONEY) + ")");
         }
+    }
+
+    public boolean plantHempOnFirstAvailableField() {
+        Hemp hemp = new Hemp();
+        for (int c = 0; c < fields.length; c++) {
+            for (int r = 0; r < fields[c].length; r++) {
+                Field field = fields[c][r];
+                if (field != null && field.canPlant(hemp)) {
+                    plantOnField(c, r, hemp);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public int sellHempStock() {
+        if (barn == null) {
+            return 0;
+        }
+        int available = barn.getQuantity(ResourceType.HEMP);
+        if (available <= 0) {
+            return 0;
+        }
+
+        int maxMoney = barn.getMaxCapacity(ResourceType.MONEY);
+        int currentMoney = barn.getQuantity(ResourceType.MONEY);
+        int moneySpace = Math.max(0, maxMoney - currentMoney);
+
+        // Prix proportionnel (10 unités -> 100 pièces)
+        float pricePerUnit = HEMP_BUNDLE_PRICE / (float) HEMP_BUNDLE_SIZE;
+        int coinsPotential = Math.round(available * pricePerUnit);
+        int coinsToAdd = Math.min(coinsPotential, moneySpace);
+
+        barn.remove(ResourceType.HEMP, available);
+        if (coinsToAdd > 0) {
+            barn.store(new ResourceStack(ResourceType.MONEY, coinsToAdd));
+        }
+        // Renvoie -1 si la vente a eu lieu mais que la capacité pièces était pleine.
+        return coinsToAdd > 0 ? coinsToAdd : -1;
     }
 
     /**
@@ -383,6 +445,14 @@ public class GameState {
 
     public boolean isParametersTile(int x, int y) {
         return x == PARAMETERS_TILE_X && y == PARAMETERS_TILE_Y;
+    }
+
+    public boolean isHempPlantTile(int x, int y) {
+        return x == HEMP_TILE_X && y == HEMP_TILE_Y;
+    }
+
+    public boolean isHempSellTile(int x, int y) {
+        return x == HEMP_SELL_TILE_X && y == HEMP_SELL_TILE_Y;
     }
 
     // ---------- Sauvegarde / chargement ----------
@@ -493,6 +563,7 @@ public class GameState {
         data.clockTime = clockTime;
         data.timeScale = timeScale;
         data.tutorialCompleted = isTutorialCompleted();
+        data.hempEasterShown = hempEasterShown;
 
         data.millLevel = mill.getLevel();
         data.millUpgradeCost = mill.getUpgradeCost();
@@ -528,6 +599,9 @@ public class GameState {
         this.gameTime = data.gameTime;
         this.clockTime = data.clockTime;
         this.timeScale = data.timeScale > 0 ? data.timeScale : this.timeScale;
+        if (data.hempEasterShown != null) {
+            this.hempEasterShown = data.hempEasterShown;
+        }
 
         barn.setLevelAndUpgradeCost(
                 data.barnLevel > 0 ? data.barnLevel : barn.getLevel(),
@@ -580,6 +654,14 @@ public class GameState {
         tutorialCompleted = completed;
     }
 
+    public boolean isHempEasterShown() {
+        return hempEasterShown;
+    }
+
+    public void setHempEasterShown(boolean shown) {
+        hempEasterShown = shown;
+    }
+
     public static class SaveData {
         public float gameTime;
         public float clockTime;
@@ -596,6 +678,7 @@ public class GameState {
         public Map<String, Integer> barnResources;
         public List<Field.FieldSaveData> fields;
         public Boolean tutorialCompleted;
+        public Boolean hempEasterShown;
     }
 
     private void playSound(Sound sound) {

@@ -26,7 +26,9 @@ public class MenuScreen implements Screen {
     private final Vector3 touchVector = new Vector3();
     private float newGameX, newGameY, newGameWidth, newGameHeight;
     private float loadX, loadY, loadWidth, loadHeight;
-    private static final float BUTTON_SCALE = 0.55f;
+    private static final float BUTTON_SCALE = 0.44f;
+    private static final float NEW_GAME_VERTICAL_OFFSET = 40f;
+    private static final float BUTTON_SPACING = 30f;
 
     public MenuScreen(Main game, Assets assets) {
         this.game = game;
@@ -52,7 +54,7 @@ public class MenuScreen implements Screen {
         ScreenUtils.clear(0, 0, 0, 1); // optionnel mais propre
 
         batch.begin();
-        float logoWidth = buttonSize * 1.5f;
+        float logoWidth = buttonSize * 1.5f * 1.25f;
         float logoHeight = logoWidth * (assets.SunnySeedsTexture.getHeight()
                 / (float) assets.SunnySeedsTexture.getWidth());
         float logoX = (screenWidth - logoWidth) / 2f;
@@ -158,8 +160,8 @@ public class MenuScreen implements Screen {
         loadHeight = loadTexture.getHeight() * BUTTON_SCALE;
         newGameX = (screenWidth - newGameWidth) / 2f;
         loadX = (screenWidth - loadWidth) / 2f;
-        newGameY = centeredY + 60f;
-        loadY = newGameY - loadHeight - 30f;
+        newGameY = centeredY + NEW_GAME_VERTICAL_OFFSET;
+        loadY = newGameY - loadHeight - BUTTON_SPACING;
         newGameBounds.set(newGameX, newGameY, newGameWidth, newGameHeight);
         loadBounds.set(loadX, loadY, loadWidth, loadHeight);
     }

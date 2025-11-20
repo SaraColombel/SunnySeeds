@@ -16,6 +16,8 @@ import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
 import java.util.Random;
 import java.util.ArrayList;
@@ -25,11 +27,13 @@ import java.util.List;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.valsara.sunnyseeds.Assets;
 import com.valsara.sunnyseeds.Constants;
@@ -54,6 +58,9 @@ public class GameScreen implements Screen {
     private Stage uiStage;
     private HUD hud;
     private IntroDialog introDialog;
+    private Group hempEasterOverlay;
+    private Texture hempEasterTex;
+    private BitmapFont hempEasterFont;
     private static final int CROP_BLOCK_WIDTH_TILES = 1;
     private static final int CROP_BLOCK_HEIGHT_TILES = 1;
     private static final int PARAMETERS_TILE_X = Constants.MAP_WIDTH - 1;
@@ -115,6 +122,8 @@ public class GameScreen implements Screen {
     private float displayedLight = 1f;
     private float lightningFlashTimer = 0f;
     private Texture whitePixel;
+    private static Texture hempDialogBgTex;
+
 
     public GameScreen(Main game, Assets assets) {
         this.assets = assets;
@@ -331,6 +340,30 @@ public class GameScreen implements Screen {
                 return;
             }
 
+            if (gameState.isHempPlantTile(tileX, tileY)) {
+                boolean planted = gameState.plantHempOnFirstAvailableField();
+                System.out.println(planted ? "[Hemp] Champ planté sur la première parcelle disponible."
+                        : "[Hemp] Aucun champ disponible pour planter.");
+                return;
+            }
+
+            if (gameState.isHempSellTile(tileX, tileY)) {
+                int coins = gameState.sellHempStock();
+                if (coins > 0) {
+                    System.out.println("[Hemp] Vente de chanvre : +" + coins + " pièces.");
+                } else if (coins == -1) {
+                    System.out.println("[Hemp] Vente de chanvre : la capacité de pièces est pleine, aucune pièce ajoutée.");
+                } else {
+                    System.out.println("[Hemp] Aucun chanvre à vendre.");
+                }
+                if (coins != 0 && !gameState.isHempEasterShown()) {
+                    gameState.setHempEasterShown(true);
+                    showHempEasterOverlay();
+                    gameState.saveToFile();
+                }
+                return;
+            }
+
             if (gameState.isParametersTile(tileX, tileY)) {
                 uiStage.clear();
                 openParametersMenu();
@@ -489,6 +522,12 @@ public class GameScreen implements Screen {
         if (assets.ambientMusic != null && assets.ambientMusic.isPlaying()) {
             assets.ambientMusic.stop();
         }
+        if (hempEasterFont != null) {
+            hempEasterFont.dispose();
+        }
+        if (hempEasterTex != null) {
+            hempEasterTex.dispose();
+        }
         if (whitePixel != null) {
             whitePixel.dispose();
         }
@@ -548,6 +587,75 @@ public class GameScreen implements Screen {
         batch.draw(frame, tileX * Constants.TILE_SIZE, tileY * Constants.TILE_SIZE, drawWidth, drawHeight);
     }
 
+    private void showHempEasterOverlay() {
+        if (uiStage == null) {
+            return;
+        }
+        if (hempDialogBgTex == null) {
+            hempDialogBgTex = new Texture(Gdx.files.internal("Figma/tooltip.png"));
+        }
+        if (hempEasterTex == null) {
+            hempEasterTex = new Texture(Gdx.files.internal("farmer_hemp.png"));
+        }
+        if (hempEasterFont == null) {
+            FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Nunito-Bold.ttf"));
+            FreeTypeFontGenerator.FreeTypeFontParameter param = new FreeTypeFontGenerator.FreeTypeFontParameter();
+            param.size = 22;
+            hempEasterFont = gen.generateFont(param);
+            gen.dispose();
+        }
+
+        if (hempEasterOverlay != null) {
+            hempEasterOverlay.remove();
+        }
+
+        Image farmerImg = new Image(new TextureRegionDrawable(new TextureRegion(hempEasterTex)));
+        float farmerScale = 0.595f; // -15% vs 0.7f
+        farmerImg.setSize(farmerImg.getWidth() * farmerScale, farmerImg.getHeight() * farmerScale);
+        float centerX = uiStage.getViewport().getWorldWidth() / 2f;
+        float startY = uiStage.getViewport().getWorldHeight() * 0.18f;
+        farmerImg.setPosition(
+                centerX - farmerImg.getWidth() / 2f,
+                startY + 80f);
+
+        Label text = new Label(
+                "Un nouveau business florissant !",
+                new Label.LabelStyle(hempEasterFont, Color.valueOf("5A4630")));
+        text.setWrap(true);
+        text.setAlignment(Align.center);
+        float labelWidth = farmerImg.getWidth();
+        text.setWidth(labelWidth);
+        text.setHeight(text.getPrefHeight());
+        text.setPosition(
+                centerX - labelWidth / 2f,
+                farmerImg.getY() - text.getHeight() - 20f);
+
+        hempEasterOverlay = new Group();
+        hempEasterOverlay.setTouchable(Touchable.enabled);
+        hempEasterOverlay.addActor(farmerImg);
+        hempEasterOverlay.addActor(text);
+        hempEasterOverlay.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                hempEasterOverlay.remove();
+            }
+        });
+        farmerImg.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                hempEasterOverlay.remove();
+            }
+        });
+        text.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                hempEasterOverlay.remove();
+            }
+        });
+
+        uiStage.addActor(hempEasterOverlay);
+    }
+
     private void renderFieldCrops(Field field, float gameTime) {
         Plant plant = field.getCurrentPlant();
         if (plant == null) {
@@ -599,6 +707,11 @@ public class GameScreen implements Screen {
                 case 2 -> assets.carrotStage2Animation;
                 default -> assets.carrotStage3Animation;
             };
+            case HEMP -> switch (stage) {
+                case 1 -> assets.hempStage1Animation;
+                case 2 -> assets.hempStage2Animation;
+                default -> assets.hempStage3Animation;
+            };
             default -> null;
         };
     }
@@ -614,6 +727,11 @@ public class GameScreen implements Screen {
                 case 1 -> assets.carrotStage1Idle;
                 case 2 -> assets.carrotStage2Idle;
                 default -> assets.carrotStage3Idle;
+            };
+            case HEMP -> switch (stage) {
+                case 1 -> assets.hempStage1Idle;
+                case 2 -> assets.hempStage2Idle;
+                default -> assets.hempStage3Idle;
             };
             default -> null;
         };

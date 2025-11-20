@@ -36,6 +36,18 @@ public final class ParametersMenu {
     private static BitmapFont titleFont;
     private static BitmapFont labelFont;
 
+    private static final float BG_SCALE = 0.6f;
+    private static final float TITLE_TOP_MARGIN = 60f;
+    private static final float SLIDER_SCALE = 0.15f;
+    private static final float SLIDER_WIDTH_RATIO = 0.7f;
+    private static final float FIRST_SLIDER_TOP_MARGIN = 420f;
+    private static final float SLIDER_VERTICAL_GAP = 180f;
+    private static final float SAVE_BUTTON_SCALE = 0.45f;
+    private static final float QUIT_BUTTON_SCALE = 0.4f;
+    private static final float SAVE_BUTTON_BOTTOM_MARGIN = 150f;
+    private static final float BUTTON_HORIZONTAL_PADDING = 0f;
+    private static final float QUIT_BUTTON_GAP = 18f;
+
     private ParametersMenu() {
     }
 
@@ -49,23 +61,21 @@ public final class ParametersMenu {
         Group root = new Group();
 
         Image bg = new Image(backgroundTex);
-        float scale = 0.5f;
-        bg.setSize(bg.getWidth() * scale, bg.getHeight() * scale);
+        bg.setSize(bg.getWidth() * BG_SCALE, bg.getHeight() * BG_SCALE);
         root.setSize(bg.getWidth(), bg.getHeight());
         root.addActor(bg);
 
         Label title = new Label("Paramètres", new Label.LabelStyle(titleFont, Color.valueOf("5A4630")));
         title.setAlignment(Align.center);
-        centerHorizontally(title, bg.getWidth(), bg.getHeight() - 80f);
+        centerHorizontally(title, bg.getWidth(), bg.getHeight() - TITLE_TOP_MARGIN);
         root.addActor(title);
 
-        float sliderScale = 0.32f;
-        Slider.SliderStyle sliderStyle = buildSliderStyle(sliderScale);
-        float sliderWidth = bg.getWidth() * 0.6f;
-        float sliderHeight = sliderBgTex.getHeight() * sliderScale;
+        Slider.SliderStyle sliderStyle = buildSliderStyle(SLIDER_SCALE);
+        float sliderWidth = bg.getWidth() * SLIDER_WIDTH_RATIO;
+        float sliderHeight = sliderBgTex.getHeight() * SLIDER_SCALE;
         float sliderX = (bg.getWidth() - sliderWidth) / 2f;
-        float firstSliderY = bg.getHeight() - 230f;
-        float sliderSpacing = sliderHeight + 90f;
+        float firstSliderY = bg.getHeight() - FIRST_SLIDER_TOP_MARGIN;
+        float sliderSpacing = SLIDER_VERTICAL_GAP;
 
         addSlider(root, sliderStyle, sliderX, firstSliderY, sliderWidth, sliderHeight,
                 "Musique", gameScreen.getMusicVolume(), value -> gameScreen.setMusicVolume(value));
@@ -73,10 +83,11 @@ public final class ParametersMenu {
         addSlider(root, sliderStyle, sliderX, firstSliderY - sliderSpacing, sliderWidth, sliderHeight,
                 "Effets sonores", gameScreen.getSfxVolume(), value -> gameScreen.setSfxVolume(value));
 
-        float buttonScale = 0.35f;
         Image saveButton = new Image(saveTex);
-        saveButton.setSize(saveButton.getWidth() * buttonScale, saveButton.getHeight() * buttonScale);
-        saveButton.setPosition((bg.getWidth() - saveButton.getWidth()) / 2f, 60f);
+        saveButton.setSize(saveButton.getWidth() * SAVE_BUTTON_SCALE, saveButton.getHeight() * SAVE_BUTTON_SCALE);
+        float saveButtonX = ((bg.getWidth() - saveButton.getWidth()) / 2f) + BUTTON_HORIZONTAL_PADDING;
+        float saveButtonY = SAVE_BUTTON_BOTTOM_MARGIN;
+        saveButton.setPosition(saveButtonX, saveButtonY);
         root.addActor(saveButton);
         saveButton.addListener(new ClickListener() {
             @Override
@@ -90,8 +101,10 @@ public final class ParametersMenu {
         });
 
         Image quitButton = new Image(quitTex);
-        quitButton.setSize(quitButton.getWidth() * buttonScale, quitButton.getHeight() * buttonScale);
-        quitButton.setPosition((bg.getWidth() - quitButton.getWidth()) / 2f, 5f);
+        quitButton.setSize(quitButton.getWidth() * QUIT_BUTTON_SCALE, quitButton.getHeight() * QUIT_BUTTON_SCALE);
+        float quitButtonX = ((bg.getWidth() - quitButton.getWidth()) / 2f) + BUTTON_HORIZONTAL_PADDING;
+        float quitButtonY = saveButtonY - quitButton.getHeight() - QUIT_BUTTON_GAP;
+        quitButton.setPosition(quitButtonX, quitButtonY);
         root.addActor(quitButton);
         quitButton.addListener(new ClickListener() {
             @Override
@@ -102,8 +115,8 @@ public final class ParametersMenu {
 
         Label closeLabel = new Label("X", new Label.LabelStyle(labelFont, Color.valueOf("5A4630")));
         closeLabel.pack();
-        closeLabel.setPosition(bg.getWidth() - closeLabel.getWidth() - 70f,
-                bg.getHeight() - closeLabel.getHeight() - 50f);
+        closeLabel.setPosition(bg.getWidth() - closeLabel.getWidth() - 45f,
+                bg.getHeight() - closeLabel.getHeight() - 30f);
         closeLabel.setTouchable(Touchable.enabled);
         root.addActor(closeLabel);
         closeLabel.addListener(new ClickListener() {
@@ -130,7 +143,7 @@ public final class ParametersMenu {
         label.pack();
         label.setAlignment(Align.center);
         float labelX = x + (width - label.getWidth()) / 2f;
-        label.setPosition(labelX, y + height + 18f);
+        label.setPosition(labelX, y + height + 20f);
         root.addActor(label);
 
         Slider slider = new Slider(0f, 1f, 0.01f, false, style);
@@ -149,7 +162,7 @@ public final class ParametersMenu {
 
     private static void ensureAssets() {
         if (backgroundTex == null) {
-            backgroundTex = new Texture(Gdx.files.internal("Figma/bg.png"));
+            backgroundTex = new Texture(Gdx.files.internal("Figma/UI.png"));
         }
         if (sliderBgTex == null) {
             sliderBgTex = new Texture(Gdx.files.internal("sound_bar.png"));
