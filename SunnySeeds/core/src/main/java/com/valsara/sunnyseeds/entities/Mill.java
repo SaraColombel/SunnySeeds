@@ -18,9 +18,9 @@ import com.valsara.sunnyseeds.logic.GameState;
 import com.valsara.sunnyseeds.ui.MessageOverlay;
 
 public class Mill extends ABuilding {
-    private int wheatCostPerFlour = 10;
+    private int wheatCostPerFlour = 5;
     private int flourProduced = 1;
-    private int millingDurationHours = 6;
+    private int millingDurationHours = 4;
     private final FarmHouse farmHouse;
 
     public Mill(int tileX, int tileY, int tileWidth, int tileHeight, int maxLevel, FarmHouse farmhouse) {
@@ -46,6 +46,8 @@ public class Mill extends ABuilding {
     private Label uiTitle, statusLabel, levelLabel;
     private Label grindLabel, grindCostLabel;
     private Label flourQtyLabel, flourTimeLabel, flourTimeRemainingLabel, timeRemaining;
+    private Image collectButtonBg;
+    private Label collectButtonLabel;
     private BitmapFont blackFont, extraBoldFont, boldFont, mediumFont, smallFont;
     private Texture coinTex, wheatTex, flourTex, clockTex;
     private static final float SMALL_ICON_HEIGHT = 24f;
@@ -290,6 +292,7 @@ public class Mill extends ABuilding {
         }
         collectBg.setPosition(btnX, btnY);
         uiRoot.addActor(collectBg);
+        collectButtonBg = collectBg;
 
         Label collectLabel = new Label(
                 millingCompleted ? "Récupérer" : "En cours...",
@@ -300,6 +303,7 @@ public class Mill extends ABuilding {
                 btnY + (collectBg.getHeight() - collectLabel.getHeight()) / 2f);
         collectLabel.setTouchable(Touchable.disabled);
         uiRoot.addActor(collectLabel);
+        collectButtonLabel = collectLabel;
 
         if (millingCompleted) {
             attachClick(collectBg, uiRoot.getStage(), () -> handleCollect(uiRoot.getStage()));
@@ -339,6 +343,7 @@ public class Mill extends ABuilding {
             if (timeRemaining != null) {
                 timeRemaining.setText(formatDuration(timeRemainingHours));
             }
+            updateCollectUiAfterCompletion();
         }
     }
 
@@ -446,6 +451,26 @@ public class Mill extends ABuilding {
                 action.run();
             }
         });
+    }
+
+    private void updateCollectUiAfterCompletion() {
+        if (!millingCompleted || uiRoot == null || collectButtonBg == null || collectButtonLabel == null) {
+            return;
+        }
+        collectButtonLabel.setText("Récupérer");
+        collectButtonLabel.pack();
+
+        float btnX = collectButtonBg.getX();
+        float btnY = collectButtonBg.getY();
+        collectButtonLabel.setPosition(
+                btnX + (collectButtonBg.getWidth() - collectButtonLabel.getWidth()) / 2f,
+                btnY + (collectButtonBg.getHeight() - collectButtonLabel.getHeight()) / 2f);
+
+        Stage stage = uiRoot.getStage();
+        if (stage != null) {
+            attachClick(collectButtonBg, stage, () -> handleCollect(stage));
+            attachClick(collectButtonLabel, stage, () -> handleCollect(stage));
+        }
     }
 
     private void addUpgradeButton() {
