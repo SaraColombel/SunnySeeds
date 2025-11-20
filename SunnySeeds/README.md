@@ -159,9 +159,6 @@ classDiagram
             +setElapsedTime(float)
         }
 
-        class Wheat
-        class Carrot
-
         class ResourceStack {
             -ResourceType type
             -int amount
@@ -244,14 +241,9 @@ classDiagram
             +resize(int,int)
             +handleInput()
         }
-
-        class MenuScreen
     }
 
     namespace com_valsara_sunnyseeds {
-        class Main
-        class Assets
-        class Constants
         class HUD {
             +Stage stage
             -Viewport viewport
@@ -268,11 +260,6 @@ classDiagram
         }
     }
 
-    namespace com_valsara_sunnyseeds_map {
-        class TileMap
-        class TileType
-    }
-
     %% ========= HERITAGE =========
     IInspectable <|.. ABuilding
     ABuilding <|-- Barn
@@ -280,8 +267,6 @@ classDiagram
     ABuilding <|-- Field
     ABuilding <|-- Mill
     ABuilding <|-- Well
-    Plant <|-- Wheat
-    Plant <|-- Carrot
 
     %% ========= COMPOSITIONS =========
     GameState *-- Barn
@@ -312,5 +297,4 @@ classDiagram
     HUD ..> MessageOverlay
     GameScreen *-- GameState
     GameScreen *-- HUD
-    GameScreen o-- Stage
 
