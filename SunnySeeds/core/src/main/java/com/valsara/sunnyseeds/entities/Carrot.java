@@ -11,6 +11,6 @@ public class Carrot extends Plant {
                 40,
                 ResourceType.CARROT_SEED,
                 1,
-                15);
+                12);
     }
 }

@@ -456,7 +456,11 @@ public class GameScreen implements Screen {
         hud = new HUD(batch, gameState);
 
         uiStage = new Stage(new ScreenViewport());
-        introDialog = new IntroDialog(uiStage, assets, gameState);
+        if (!gameState.isTutorialCompleted()) {
+            introDialog = new IntroDialog(uiStage, assets, gameState);
+        } else {
+            introDialog = null;
+        }
 
         InputMultiplexer multiplexer = new InputMultiplexer();
         multiplexer.addProcessor(hud.stage);
@@ -1165,6 +1169,10 @@ public class GameScreen implements Screen {
             pendingPlantAdvance = false;
             pendingAccelerateAdvance = false;
             if (currentIndex >= messages.size()) {
+                if (gameState != null) {
+                    gameState.setTutorialCompleted(true);
+                    gameState.saveToFile();
+                }
                 dispose();
                 active = false;
                 return;

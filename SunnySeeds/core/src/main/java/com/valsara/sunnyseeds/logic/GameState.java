@@ -26,7 +26,6 @@ public class GameState {
     private FarmHouse farmHouse;
     private Well well;
     private Field[][] fields;
-    private ResourceStack money;
     private Assets assets;
     private Mill mill;
     private float sfxVolume = 1f;
@@ -40,6 +39,7 @@ public class GameState {
     // Temps utilisé uniquement pour l'horloge (seconds in‑game)
     private float clockTime = 0f;
     private float timeScale = 1f;
+    private boolean tutorialCompleted = false;
     // Accélère l’écoulement du temps : 1s IRL = 60s in-game (1 minute)
     private static final float TIME_SPEED = 60f;
     private static final int MINUTES_PER_DAY = 24 * 60;
@@ -48,6 +48,7 @@ public class GameState {
     private static final String DEFAULT_SAVE_FILE = "savegame.json";
     private static final int PARAMETERS_TILE_X = Constants.MAP_WIDTH - 1;
     private static final int PARAMETERS_TILE_Y = Constants.MAP_HEIGHT - 1;
+    private static final int[] FIELD_UPGRADE_COST_TIERS = { 50, 100, 150, 200 };
 
     public GameState(GameScreen gameScreen) {
         init();
@@ -99,13 +100,13 @@ public class GameState {
         // Création des bâtiments
         barn = new Barn(20, 11, 7, 4, 3);
         barn.setGameState(this);
-        barn.store(new ResourceStack(ResourceType.MONEY, 100));
+        barn.store(new ResourceStack(ResourceType.MONEY, 150));
         barn.store(new ResourceStack(ResourceType.WATER, 0));
 
         farmHouse = new FarmHouse(13, 12, 3, 3, 2, this);
         farmHouse.setGameState(this);
 
-        well = new Well(16, 5, 2, 2, 100, 1.0, 3, farmHouse);
+        well = new Well(16, 5, 2, 2, 120, 1.3, 3, farmHouse);
         well.setGameState(this);
         well.setCurrentWater(well.getMaxWater());
 
@@ -335,6 +336,31 @@ public class GameState {
         return fields;
     }
 
+    public int getFieldUpgradeCost() {
+        int totalUpgrades = getTotalFieldUpgrades();
+        int index = Math.min(totalUpgrades, FIELD_UPGRADE_COST_TIERS.length - 1);
+        return FIELD_UPGRADE_COST_TIERS[index];
+    }
+
+    private int getTotalFieldUpgrades() {
+        if (fields == null) {
+            return 0;
+        }
+        int upgrades = 0;
+        for (Field[] column : fields) {
+            if (column == null) {
+                continue;
+            }
+            for (Field field : column) {
+                if (field == null) {
+                    continue;
+                }
+                upgrades += Math.max(0, field.getLevel() - 1);
+            }
+        }
+        return upgrades;
+    }
+
     public Barn getBarn() {
         return barn;
     }
@@ -353,10 +379,6 @@ public class GameState {
 
     public Mill getMill() {
         return mill;
-    }
-
-    public ResourceStack getMoney() {
-        return money;
     }
 
     public boolean isParametersTile(int x, int y) {
@@ -470,6 +492,7 @@ public class GameState {
         data.gameTime = gameTime;
         data.clockTime = clockTime;
         data.timeScale = timeScale;
+        data.tutorialCompleted = isTutorialCompleted();
 
         data.millLevel = mill.getLevel();
         data.millUpgradeCost = mill.getUpgradeCost();
@@ -529,6 +552,10 @@ public class GameState {
             }
         }
 
+        if (data.tutorialCompleted != null) {
+            setTutorialCompleted(data.tutorialCompleted);
+        }
+
         if (data.fields != null) {
             for (Field.FieldSaveData fData : data.fields) {
                 Field f = getField(fData.col, fData.row);
@@ -543,6 +570,14 @@ public class GameState {
         if (assets != null) {
             playSound(assets.wellSound);
         }
+    }
+
+    public boolean isTutorialCompleted() {
+        return tutorialCompleted;
+    }
+
+    public void setTutorialCompleted(boolean completed) {
+        tutorialCompleted = completed;
     }
 
     public static class SaveData {
@@ -560,6 +595,7 @@ public class GameState {
         public int millUpgradeCost;
         public Map<String, Integer> barnResources;
         public List<Field.FieldSaveData> fields;
+        public Boolean tutorialCompleted;
     }
 
     private void playSound(Sound sound) {

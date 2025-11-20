@@ -141,22 +141,22 @@ public class Field extends ABuilding {
     // --------- Croissance ---------
 
     public void updateGrowth(float delta) {
-        if (state == FieldState.WET) {
-            float drainRate = 0f;
-            if (cultivationState == CultivationState.PLANTED
-                    && currentPlant != null
-                    && !currentPlant.isMature()) {
-                float consumptionPerHour = Math.max(0f, currentPlant.getWaterConsumptionPerHour());
-                drainRate = consumptionPerHour / SECONDS_PER_GAME_HOUR;
-            }
-            drainWater(drainRate, delta);
+        boolean planted = cultivationState == CultivationState.PLANTED && currentPlant != null;
+        boolean fieldWet = state == FieldState.WET;
+
+        float drainRate = 0f;
+        if (fieldWet && planted && !currentPlant.isMature()) {
+            float consumptionPerHour = Math.max(0f, currentPlant.getWaterConsumptionPerHour());
+            drainRate = consumptionPerHour / SECONDS_PER_GAME_HOUR;
         }
-        if (cultivationState != CultivationState.PLANTED || currentPlant == null) {
-            return;
-        }
-        if (state == FieldState.WET && waterLevel > 0) {
+
+        if (fieldWet && planted && waterLevel > 0) {
             currentPlant.update(delta);
             growthProgress = currentPlant.getGrowthProgressRatio();
+        }
+
+        if (fieldWet) {
+            drainWater(drainRate, delta);
         }
     }
 
@@ -260,6 +260,14 @@ public class Field extends ABuilding {
 
     public int getWaterLevel() {
         return waterLevel;
+    }
+
+    @Override
+    public int getUpgradeCost() {
+        if (gameState != null) {
+            return gameState.getFieldUpgradeCost();
+        }
+        return 50;
     }
 
     public static class FieldSaveData {
@@ -753,7 +761,7 @@ public class Field extends ABuilding {
         int waterCost = MAX_WATER - waterLevel;
         Label waterCostLabel = new Label(
                 String.valueOf(waterCost),
-                new Label.LabelStyle(mediumFont, Color.valueOf("30475A")));
+                new Label.LabelStyle(smallFont, Color.valueOf("30475A")));
         waterCostLabel.pack();
         waterCostLabel.setPosition(
                 waterIconLocal.getX() + waterIconLocal.getWidth() + 10,
