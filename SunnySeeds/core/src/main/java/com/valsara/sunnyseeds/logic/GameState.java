@@ -116,6 +116,7 @@ public class GameState {
 
         well = new Well(16, 5, 2, 2, 120, 1.3, 3, farmHouse);
         well.setGameState(this);
+        applyWellLevelStats();
         well.setCurrentWater(well.getMaxWater());
 
         mill = new Mill(5, 11, 3, 3, 3, farmHouse);
@@ -455,6 +456,24 @@ public class GameState {
         return x == HEMP_SELL_TILE_X && y == HEMP_SELL_TILE_Y;
     }
 
+    private void applyWellLevelStats() {
+        if (well == null) {
+            return;
+        }
+        int lvl = well.getLevel();
+        if (lvl <= 1) {
+            well.setMaxWater(120);
+            well.setRefillRate(1.3);
+        } else {
+            well.setMaxWater(250);
+            well.setRefillRate(1.7);
+        }
+    }
+
+    public void onWellUpgraded() {
+        applyWellLevelStats();
+    }
+
     // ---------- Sauvegarde / chargement ----------
 
     public boolean saveToFile() {
@@ -615,6 +634,7 @@ public class GameState {
         well.setLevelAndUpgradeCost(
                 data.wellLevel > 0 ? data.wellLevel : well.getLevel(),
                 data.wellUpgradeCost > 0 ? data.wellUpgradeCost : well.getUpgradeCost());
+        applyWellLevelStats();
         well.setCurrentWater(data.wellWater);
 
         if (data.barnResources != null) {
