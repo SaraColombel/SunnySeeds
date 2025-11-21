@@ -11,6 +11,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.valsara.sunnyseeds.logic.GameState;
 import com.valsara.sunnyseeds.ui.MessageOverlay;
@@ -19,6 +20,7 @@ import java.util.*;
 import java.util.function.Supplier;
 
 import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public class Field extends ABuilding {
 
@@ -158,6 +160,9 @@ public class Field extends ABuilding {
         if (fieldWet) {
             drainWater(drainRate, delta);
         }
+        if (cultivationState == CultivationState.PLANTED && currentUiStage != null) {
+            refreshPlantedUi();
+        }
     }
 
     public boolean canHarvest() {
@@ -287,6 +292,7 @@ public class Field extends ABuilding {
     private Group uiRoot;
     private Image background, upgradeBg;
     private Label uiTitle, stateLabel, levelLabel, waterLabel, upgradeLabel, priceLabel;
+    private Label plantedStateValueLabel;
     private BitmapFont blackFont, extraBoldFont, boldFont, mediumFont, smallFont;
 
     private List<Supplier<Plant>> plantSuppliers;
@@ -301,11 +307,20 @@ public class Field extends ABuilding {
     private static final float SMALL_ICON_HEIGHT = 24f;
     private Image waterIcon;
     private Label waterButtonCostLabel;
+    private Image harvestButtonImage;
+    private Texture harvestReadyTexture;
+    private Texture harvestDisabledTexture;
+    private Stage currentUiStage;
+    private float plantedStateLabelY;
+    private boolean harvestReadyState;
 
     // Méthode principale
     @Override
     public void renderUI(Stage uiStage) {
+        currentUiStage = uiStage;
         waterButtonCostLabel = null;
+        plantedStateValueLabel = null;
+        harvestButtonImage = null;
         initFonts();
         createLayout(uiStage);
         addTitles();
@@ -676,6 +691,37 @@ public class Field extends ABuilding {
         }
     }
 
+    private void refreshPlantedUi() {
+        if (plantedStateValueLabel == null) {
+            return;
+        }
+        String stateText = computePlantedStateText();
+        plantedStateValueLabel.setText(stateText);
+        plantedStateValueLabel.pack();
+        centerLabelHorizontally(plantedStateValueLabel, plantedStateLabelY);
+        updateHarvestButtonAppearance(canHarvest());
+    }
+
+    private String computePlantedStateText() {
+        if (canHarvest()) {
+            return "Prêt à être récolté";
+        }
+        if (isThirsty()) {
+            return "A besoin d’eau";
+        }
+        return "En croissance";
+    }
+
+    private void updateHarvestButtonAppearance(boolean ready) {
+        if (harvestButtonImage == null || harvestReadyTexture == null || harvestDisabledTexture == null) {
+            return;
+        }
+        Texture texture = ready ? harvestReadyTexture : harvestDisabledTexture;
+        harvestButtonImage.setDrawable(new TextureRegionDrawable(new TextureRegion(texture)));
+        harvestButtonImage.setTouchable(ready ? Touchable.enabled : Touchable.disabled);
+        harvestReadyState = ready;
+    }
+
     private void plantCrop(Supplier<Plant> supplier, Stage uiStage) {
         if (gameState == null) {
             Gdx.app.error("Field", "GameState manquant pour planter.");
@@ -816,8 +862,11 @@ public class Field extends ABuilding {
                 etatText,
                 new Label.LabelStyle(mediumFont, Color.valueOf("5A4630")));
         etatValue.setAlignment(Align.center);
-        centerLabelHorizontally(etatValue, etatTitle.getY() - 30);
+        float stateValueY = etatTitle.getY() - 30;
+        centerLabelHorizontally(etatValue, stateValueY);
         uiRoot.addActor(etatValue);
+        plantedStateValueLabel = etatValue;
+        plantedStateLabelY = stateValueY;
 
         // --- Bloc "Consommation en eau" ---
         Label consTitle = new Label(
@@ -850,11 +899,14 @@ public class Field extends ABuilding {
         // -------------------------------------------------------------------------
         boolean canHarvestNow = canHarvest();
 
-        Texture recolterTex = new Texture(Gdx.files.internal(
-                canHarvestNow
-                        ? "Figma/button/recolter.png"
-                        : "Figma/button/cantrecolter.png"));
-        Image recolterBg = new Image(recolterTex);
+        if (harvestReadyTexture == null) {
+            harvestReadyTexture = new Texture(Gdx.files.internal("Figma/button/recolter.png"));
+        }
+        if (harvestDisabledTexture == null) {
+            harvestDisabledTexture = new Texture(Gdx.files.internal("Figma/button/cantrecolter.png"));
+        }
+
+        Image recolterBg = new Image(canHarvestNow ? harvestReadyTexture : harvestDisabledTexture);
 
         Texture cancelTex = new Texture(Gdx.files.internal("Figma/button/cancel.png"));
         Image cancelBg = new Image(cancelTex);
@@ -873,32 +925,32 @@ public class Field extends ABuilding {
 
         uiRoot.addActor(recolterBg);
         uiRoot.addActor(cancelBg);
+        harvestButtonImage = recolterBg;
 
-        // Action Récolter (active seulement si prêt)
-        if (canHarvestNow) {
-            recolterBg.addListener(new ClickListener() {
-                @Override
-                public void clicked(InputEvent event, float x, float y) {
-                    if (gameState != null) {
-                        Barn barn = gameState.getBarn();
-                        if (barn != null && currentPlant != null) {
-                            ResourceStack harvestPreview = new ResourceStack(
-                                    currentPlant.getProduceType(),
-                                    currentPlant.getYieldAmount());
-                            if (!barn.canStore(harvestPreview)) {
-                                MessageOverlay.show(uiStage, "Pas assez de place dans la grange", false, boldFont);
-                                return;
-                            }
-                        }
-                        gameState.harvestField(col, row);
-                    }
-                    uiStage.clear();
-                    Field.this.renderUI(uiStage);
+        recolterBg.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (!canHarvest()) {
+                    return;
                 }
-            });
-        } else {
-            recolterBg.setTouchable(Touchable.disabled);
-        }
+                if (gameState != null) {
+                    Barn barn = gameState.getBarn();
+                    if (barn != null && currentPlant != null) {
+                        ResourceStack harvestPreview = new ResourceStack(
+                                currentPlant.getProduceType(),
+                                currentPlant.getYieldAmount());
+                        if (!barn.canStore(harvestPreview)) {
+                            MessageOverlay.show(uiStage, "Pas assez de place dans la grange", false, boldFont);
+                            return;
+                        }
+                    }
+                    gameState.harvestField(col, row);
+                }
+                uiStage.clear();
+                Field.this.renderUI(uiStage);
+            }
+        });
+        updateHarvestButtonAppearance(canHarvestNow);
 
         // Action Cancel
         cancelBg.addListener(new ClickListener() {

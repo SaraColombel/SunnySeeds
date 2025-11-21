@@ -19,8 +19,8 @@ import com.valsara.sunnyseeds.ui.MessageOverlay;
 public class Well extends ABuilding {
 
     private int currentWater;
-    private final int maxWater;
-    private final double refillRate;
+    private int maxWater;
+    private double refillRate;
     private double refillAccumulator;
 
     public Well(int tileX, int tileY, int tileWidth, int tileHeight, int maxWater, double refillRate, int maxLevel,
@@ -42,6 +42,17 @@ public class Well extends ABuilding {
 
     public double getRefillRate() {
         return refillRate;
+    }
+
+    public void setMaxWater(int maxWater) {
+        this.maxWater = Math.max(0, maxWater);
+        if (currentWater > this.maxWater) {
+            currentWater = this.maxWater;
+        }
+    }
+
+    public void setRefillRate(double refillRate) {
+        this.refillRate = Math.max(0.0, refillRate);
     }
 
     public double getFillRatio() {
@@ -389,6 +400,7 @@ public class Well extends ABuilding {
             }
             if (upgrade()) {
                 if (gameState != null) {
+                    gameState.onWellUpgraded();
                     gameState.playUpgradeSound();
                 }
                 MessageOverlay.show(uiStage, "Puits amélioré", true, boldFont);

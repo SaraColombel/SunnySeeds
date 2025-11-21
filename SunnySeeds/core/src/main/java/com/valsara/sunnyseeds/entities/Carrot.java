@@ -5,12 +5,12 @@ public class Carrot extends Plant {
 
     public Carrot() {
         super("Carotte",
-                120f,
+                180f,
                 10,
                 ResourceType.CARROT,
-                40,
+                60,
                 ResourceType.CARROT_SEED,
                 1,
-                12);
+                8);
     }
 }
